@@ -20,6 +20,7 @@
    - 项目根只留 `README.md`（简体中文项目主页，仿开源项目写法：徽章 / 特性 / 下载 / 文档 / 致谢 / 许可）、`readme\`（`README.zh-TW.md` 繁體中文、`README.en.md` English）、`LICENSE`（AGPL-3.0-or-later 全文）、`CLAUDE.md`、`MD5SUMS.txt`、`windows\`、`linux\`、`shared\`、`source\`；构建 / 验收 / 校验 / 归档细节写在 `shared\维护手册.md`，README 只放摘要并链接过去。
    - README 多语言：三份 README 内容同步改；每份标题下方有 `<!-- languages:start --> … <!-- languages:end -->` 语言栏（`<picture>` 深/浅色 SVG 徽章，当前语言指 `#datasim`、其余指对应文件）；`readme\` 下文档的相对链接要带 `../` 前缀且锚点按本语言标题。
    - 发版走 GitHub Actions（`.github\workflows\`）：`ci.yml` 在 push main / PR 时构建 Linux（selftest + 单测）与 Windows（MSYS2 工具链 + 环境变量覆盖 linker/WINDRES）；`release.yml` 在推 `v<版本>` 标签时自动打两个完整包并创建 Release（4 个附件）。标签须与 `Cargo.toml` 版本一致；Actions 不回写仓库，`windows\dist\` / `linux\dist\` 的归档副本仍需从 Release 回填并提交。细节见 `shared\维护手册.md` 第九节。
+   - **发版由助手全程自动执行（2026-12-26 用户明确）**：用户说「发版 / 发新版本 / 发 release」即视为授权，按 `shared\维护手册.md` 第九节「发新版流程」1–5 步一口气做完：改版本号 / changelog / 使用说明 / 变更说明 / 三份 README → 提交推送 → 等 CI 绿 → 打 `v<版本>` 标签推送 → 盯 `Release` 流水线到绿并核对 4 个附件 MD5 → 下载附件回填 `windows\dist\`、`linux\dist\`、`MD5SUMS.txt`、README 下载表与本手册第七节 → 再提交推送 → 汇报链接与校验值。不要停在“需要你手动做”的中间态，也不要在每步等确认。
    - 发版后同步：三份 README 的「📦 下载」表与 GitHub Release 附件名 / MD5 一致（附件名只用 ASCII），`MD5SUMS.txt` 与 `shared\维护手册.md` 第七节一致。
 
 ## 交付前自检

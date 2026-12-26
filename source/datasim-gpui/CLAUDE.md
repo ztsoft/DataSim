@@ -18,6 +18,7 @@
    Linux 相关进 `linux\`（`linux\dist\`、`linux\docs\`）；共用文档进 `shared\`（变更说明、UI 设计风格、审计报告、`维护手册.md`、`images\`）；
    改动过的 `.rs` 同步到 `source\datasim-gpui\`；根 `README.md`（项目主页：特性 / 下载 / 文档，细节在 `shared\维护手册.md`；另有 `readme\README.zh-TW.md`、`readme\README.en.md` 两篇译文）、`LICENSE`（AGPL-3.0-or-later）与根 `MD5SUMS.txt` 涉及处同步；`cargo` 打包会带上 `$ROOT/LICENSE` 与 `docs/变更说明-v<版本>.html`。
    发版走 GitHub Actions（`.github\workflows\`）：推 `v<版本>` 标签触发 `release.yml` 自动打两个完整包并发 Release（标签须与 `Cargo.toml` 版本一致）；`ci.yml` 在 push / PR 时构建 Linux（selftest + 单测）与 Windows；`windows\tools\tongsuo\` 是 Windows 完整包的打包输入。
+   **发版由助手全程自动执行（2026-12-26 用户明确）**：用户说「发版 / 发新版本 / 发 release」即视为授权，按 `shared\维护手册.md` 第九节 1–5 步做完（改版本与文档 → 提交推送 → 等 CI 绿 → 打 tag → 盯 Release 到绿 → 回填归档 / MD5 表 / README 下载表 → 再提交推送 → 汇报），不逐步等确认。
 
 ## 交付前自检
 
