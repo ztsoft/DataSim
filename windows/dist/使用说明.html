@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataSim 数据模拟器 · 使用说明</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #10233a;
+    --ink2: #43566d;
+    --ink3: #7b8ba0;
+    --line: #dde6f0;
+    --accent: #0e6fa8;
+    --accent-soft: #e6f3fb;
+    --teal: #0d9488;
+    --code-bg: #f0f4f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1520;
+      --card: #142030;
+      --ink: #e6eef8;
+      --ink2: #b3c3d6;
+      --ink3: #8397ae;
+      --line: #24364a;
+      --accent: #4cc2ff;
+      --accent-soft: #12324a;
+      --teal: #2dd4bf;
+      --code-bg: #0f1b29;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.75 "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    padding: 34px 18px 56px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+
+  header { padding: 6px 4px 18px; }
+  .eyebrow { color: var(--teal); font-size: 12px; letter-spacing: .14em; font-weight: 700; }
+  h1 { font-size: 30px; margin: 6px 0 8px; letter-spacing: .01em; }
+  .sub { color: var(--ink2); margin: 0; max-width: 720px; }
+  .chips { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600;
+  }
+
+  section {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 24px 18px; margin-top: 14px;
+  }
+  h2 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2 .n {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: #fff;
+    font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  }
+  @media (prefers-color-scheme: dark) { h2 .n { color: #062033; } }
+  h3 { font-size: 14px; margin: 14px 0 4px; color: var(--ink); }
+  p { margin: 6px 0; color: var(--ink2); }
+  ul, ol { margin: 6px 0 4px; padding-left: 22px; color: var(--ink2); }
+  li { margin: 3px 0; }
+  li b, p b { color: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink3); font-size: 12px; font-weight: 600; letter-spacing: .05em; }
+  td:first-child { white-space: nowrap; font-weight: 600; color: var(--ink); }
+  tr:last-child td { border-bottom: none; }
+
+  code, kbd {
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 13px;
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px;
+  }
+  kbd { border-bottom-width: 2px; }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; overflow-x: auto; margin: 8px 0; font-size: 13px;
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace; color: var(--ink);
+  }
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps li { position: relative; padding-left: 30px; margin: 7px 0; }
+  .steps li::before {
+    counter-increment: s; content: counter(s);
+    position: absolute; left: 0; top: 3px; width: 20px; height: 20px;
+    border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 8px; }
+  .card-mini { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--bg); }
+  .card-mini h3 { margin: 0 0 4px; font-size: 13px; color: var(--accent); }
+  .card-mini p { margin: 0; font-size: 13px; }
+
+  .note {
+    border-left: 3px solid var(--teal); background: var(--accent-soft);
+    padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0 2px; font-size: 14px;
+  }
+  footer { color: var(--ink3); font-size: 12px; text-align: center; margin-top: 22px; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    section { break-inside: avoid; border-color: #ccc; }
+    .chip { border: 1px solid #bbb; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">DATASIM · 用户手册</div>
+  <h1>DataSim 数据模拟器 使用说明</h1>
+  <p class="sub">一个便携的 Windows 桌面工具：把 Syslog、SNMP、Kafka 的「发送端 / 设备端 / 接收端」都模拟出来，还能一键生成测试证书，并让本机 AI 客户端通过 MCP 来操作它。</p>
+  <div class="chips">
+    <span class="chip">版本 3.9.1</span>
+    <span class="chip">Windows 10 / 11 x64</span>
+    <span class="chip">免安装 · 单 exe</span>
+    <span class="chip">离线可用</span>
+  </div>
+</header>
+
+<section>
+  <h2><span class="n">1</span>能做什么</h2>
+  <p>左侧栏就是全部功能，按需选择即可：</p>
+  <table>
+    <thead><tr><th style="width:120px">功能页</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td>Syslog 发送</td><td>按指定速率发 Syslog 日志到目标（UDP / TCP / TLS，以及国密 TLCP）。内置 30 套行业模板（安全设备、网络设备、主机、国内厂商等），也可自定义模板与字段；支持 TLS 双向认证、多连接、限时 / 限总量、文件源与编码设置（<b>导入文件模式每次点「开始发送」都重新读取文件最新内容</b>，文件缺失/为空会立即提示）；实时预览每秒自动刷新。TLCP 使用 ECDHE-SM2-SM4-CBC-SM3 套件，已实测与铜锁 Tongsuo NTLS 服务端双向认证互通。</td></tr>
+      <tr><td>SNMP Agent</td><td>把本机模拟成一台 SNMP 设备（v1 / v2c / v3）：配置监听地址、端口、团体名与 OID 数据表（固定值或随机值）。可随机批量生成 OID、载入标准 MIB、导入 / 导出 JSON。</td></tr>
+      <tr><td>SNMP 查询</td><td>主动向设备发起 GET / GETNEXT / WALK 查询，支持 v1 / v2c / v3（USM 认证与加密），可设超时、重试、最大行数；结果以表格展示，可导出；查询参数与 OID 列表可点「保存配置」持久化。</td></tr>
+      <tr><td>SNMP Trap</td><td>按设定的间隔和次数向 NMS 发送 Trap / Inform，可配目标、OID 与负载条目。</td></tr>
+      <tr><td>Kafka 生产</td><td>按设定速率向 Kafka 主题发送消息：内置 27 套模板，支持字段、Headers、压缩、SASL 认证与 Avro Schema；支持导入文件源（<b>每次点「开始生产」都重新读取文件最新内容</b>）与每秒自动刷新的消息预览。</td></tr>
+      <tr><td>Kafka 订阅</td><td>从主题拉取或持续订阅消息，查看消息体；支持偏移位置、关键字过滤、SASL 与 Avro 解码。</td></tr>
+      <tr><td>算法探测</td><td>对端服务器加密能力体检：<b>HTTPS/TLS</b> 逐协议版本（SSL 3.0 / TLS 1.0 / 1.1 / 1.2 / 1.3 / TLCP）与逐套件主动握手枚举，识别国密 TLCP 双证书套件与 TLS 1.3 国密套件，抓取服务端证书（主题 / 签发者 / 公钥 / 签名算法 / 有效期 / SAN），并探测 <b>PQC 抗量子能力</b>（ML-KEM / Kyber 混合密钥交换组、ML-DSA 签名证书）；<b>SSH</b> 读取 banner 与 KEXINIT 全量算法清单（密钥交换 / 主机密钥 / 加密 / MAC，识别 SM2/SM3/SM4、mlkem / sntrup / ml-dsa 等抗量子算法与弱算法，不登录）。结论按<b>等保 2.0 三级</b>（GB/T 22239-2019 8.1.2.2 通信传输）与<b>密评三级</b>（GB/T 39786-2021 8.2 网络和通信安全）逐条对照测评项（符合 / 部分符合 / 不符合 / 不适用），给出总体结论（符合 / 基本符合 / 不符合）、差距项与通过项，可复制或导出 CSV（默认文件名「被探测对象_时间戳.csv」，如 127.0.0.1_8547_20261216-111545.csv）。探测参数（页签 / 主机 / 端口 / SNI / 超时）可通过右上角「保存配置」写入 <code>probe.json</code>，下次启动自动恢复。SSH 协议不使用 TLS/TLCP（TLCP 不适用）；PQC 为能力加分项，不改变合规判定。</td></tr>
+      <tr><td>证书管理</td><td>一键生成自签证书：RSA、EC、Ed25519、SM2（国密）、ML-DSA / SLH-DSA（后量子）。支持 CA、SAN、国密双证书、PKCS#12 与对称密钥；可导出、删除；还可做 ML-KEM 密钥交换试验。自带国密 / 后量子引擎，开箱即用。生成引擎选择、算法与表单默认值、ML-KEM 参数可通过右上角「保存配置」写入 <code>certs.json</code>（PKCS#12 密码不落盘），下次启动自动恢复。</td></tr>
+      <tr><td>运行日志</td><td>页面分为上下两个框：上方「运行日志」实时查看启动、发送、查询、证书等操作与统计；下方「AI 访问日志」显示 MCP 调用记录（时间 / 客户端 / <b>调用端 IP</b> / 工具 / 结果 / 耗时 / 参数与说明，口令类参数已打码，来源 <code>data\config\mcp_access.jsonl</code>）。可按级别过滤、搜索关键字（两个框同时筛选），并支持把当前筛选结果「复制」到剪贴板或「导出 CSV」（UTF-8 带 BOM，Excel 可直接打开）。日志同时落盘到 <code>logs\runtime.log</code>；MCP 可用 list_logs 查询、export_logs 导出 CSV。</td></tr>
+      <tr><td>AI 访问</td><td>（可选）打开开关后，本机 AI 客户端可通过 MCP 查询状态并操作本工具：启停任务、改配置（8 段模块配置均可 patch_config / get_config）、SNMP 查询、算法探测（probe_tls / probe_ssh）、证书生成/导出/引擎切换、Kafka 订阅查看与清空、日志导出、OID 管理等，共 37 个工具（10 只读 + 27 操作）。<b>默认开启</b>：每次启动程序自动打开（由页面「启动时默认开启」选项控制，默认开，对应 <code>settings.json</code> 的 <code>ai_access_default</code>）；总开关是安全边界，只能在界面开启（MCP 不能自行开启）。调用记录统一在「运行日志 → AI 访问日志」框展示（含调用端 IP）。<br><b>写操作边界（3.9.0 起）</b>：证书引擎路径仅接受本地绝对路径的 <code>openssl.exe</code> / <code>tongsuo.exe</code>（拒绝 UNC 与临时目录）；导出文件限定扩展名（.csv / .json / .crt 等）且不能写入 <code>data\config</code>、<code>data\certs</code>、<code>data\keys</code>，每次导出写审计日志；MCP 写入的 syslog / kafka 文件数据源 <code>log_file</code> 必须位于 DataSim 的 data 目录内（界面选择文件不受限）。SNMP 团体名 / USM 口令落盘经 Windows DPAPI（当前用户）加密，日志与工具输出不回显；PKCS#12 口令不进命令行与日志。<br><b>写操作边界补强（3.9.1）</b>：MCP 指定证书引擎只能使用受信任目录（程序目录 tools、Program Files、LOCALAPPDATA\Programs、System32），且文件名必须精确为 <code>openssl.exe</code> / <code>tongsuo.exe</code>；导出/配置路径拒绝 UNC、<code>\\?\</code>、<code>\\.\</code> 前缀与非常规冒号，导出目标已存在时拒绝覆盖；<code>log_file</code> 不能指向 <code>data\config</code>、<code>data\certs</code>、<code>data\keys</code>（明文私钥与敏感配置不得作为数据源外发）；SNMP v1/v2c 必须填写团体名，v3 用户认证/加密口令至少 8 个字符且「不加密」时可不填加密口令，Trap 与 SNMP 查询目标仅支持 IP 字面量；单次 MCP 工具输出超过 1 MiB 会被截断（<code>list_mib</code> 支持 limit/offset 分页）。</td></tr>
+      <tr><td>使用说明 / 更新记录</td><td>程序内置的说明与版本变更历史。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">2</span>快速上手</h2>
+  <ol class="steps">
+    <li><b>双击 <code>datasim-gpui.exe</code></b> 打开程序。首次运行会在同目录创建 <code>data\</code>（配置、证书）与 <code>logs\</code>（日志）。</li>
+    <li><b>在左侧选一个功能页</b>，填写参数；很多页面自带「模板 / 预设」，可先「填入示例」或选一个模板再改。</li>
+    <li><b>点右上角「保存配置」</b>（下次打开还在，窗口上方会弹出绿色「保存成功」或红色「保存失败」提示，3 秒后自动消失），再点 <b>「开始发送 / 启动 Agent / 执行查询 / 开始生产 / 开始订阅」</b>；按钮会变为停止，随时可停。<b>Syslog 正在发送时改目标地址等参数，点「保存配置」会立即按新配置重启发送（累计计数保留）</b>；其它任务运行中改了配置，需停止后重新启动才生效。</li>
+    <li><b>看统计与「运行日志」</b>确认发送 / 响应是否正常；需要留存证据时在「运行日志」或 <code>logs\runtime.log</code> 里查。</li>
+  </ol>
+
+  <h3>三个最常用的场景</h3>
+  <div class="grid">
+    <div class="card-mini">
+      <h3>模拟 Syslog 上报</h3>
+      <p>进「Syslog 发送」→ 传输协议选 UDP / TCP / TLS / TLCP → 选一套模板或自己写 → 填目标 IP 与端口、速率 → 点「开始发送」。</p>
+    </div>
+    <div class="card-mini">
+      <h3>模拟一台 SNMP 设备</h3>
+      <p>进「SNMP Agent」→ 设置监听地址 / 端口（默认 161）与 OID 数据表（可「载入标准 MIB」或随机生成）→ 点「启动 Agent」→ 到「SNMP 查询」填 127.0.0.1:161 点「执行查询」验证。</p>
+    </div>
+    <div class="card-mini">
+      <h3>生成测试证书</h3>
+      <p>进「证书管理」→ 选算法（如 RSA-2048 / SM2 / ML-DSA-65）→ 填名称、有效期、主题与 SAN → 点「生成自签证书」→ 在列表里导出或删除。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>让 AI 客户端接入（可选）</h2>
+  <ol class="steps">
+    <li>进「AI 访问」页确认 <b>「允许 AI 客户端访问」</b> 已开启（默认开启：每次启动程序自动打开，由「启动时默认开启」控制；需要长期关闭时关掉该选项，临时关闭可直接关总开关）。</li>
+    <li>点 <b>「复制提示词」</b> 直接发给 WorkBuddy / Codex 等 AI 客户端让它自己配置（推荐）；也可点 <b>「复制 MCP 配置」</b> 把 JSON 手动粘贴到客户端的 MCP 配置文件，或在客户端分「命令 / 参数」两栏时用 <b>「复制启动命令」</b>。三个按钮下方均有用途说明。客户端启动的命令就是 <code>datasim-gpui.exe --mcp</code>。</li>
+    <li>查询类工具随时可用；<b>操作类工具需要 DataSim 窗口保持运行</b>。每次调用都会记在「运行日志」页下方「AI 访问日志」框里（含调用端 IP；本机 stdio 为 <code>127.0.0.1</code>，SSH 会话取客户端地址，可用环境变量 <code>DATASIM_MCP_CLIENT_IP</code> 覆盖），口令类参数自动打码为 <code>***</code>。</li>
+  </ol>
+  <div class="note">不想让 AI 操作时，把开关关掉即可：关闭后读工具仍能列清单，但调用会被拒绝。</div>
+</section>
+
+<section>
+  <h2><span class="n">4</span>文件放在哪</h2>
+  <table>
+    <thead><tr><th style="width:200px">路径</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>datasim-gpui.exe</code></td><td>程序本体，双击即用，无需安装运行库。</td></tr>
+      <tr><td><code>data\config\*.json</code></td><td>各页「保存配置」写入的配置文件。</td></tr>
+      <tr><td><code>data\certs\</code> / <code>data\keys\</code></td><td>生成的证书与私钥 / ML-KEM 试验产物。</td></tr>
+      <tr><td><code>logs\runtime.log</code></td><td>运行日志（超过 5 MB 自动轮转为 <code>runtime.log.1</code>）。同目录还有 <code>panic.log</code>（崩溃）、<code>boot.log</code>（启动打点）等排查日志。</td></tr>
+      <tr><td><code>tools\tongsuo\</code></td><td>随包提供的铜锁（Tongsuo）引擎，国密 SM2/SM4 与后量子算法默认使用它，程序会自动识别。</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:10px">可选命令行参数：<code>--page ai</code>（直接打开某页，也可用 syslog / probe / kafka / certs / logs / changelog / help 等）、<code>--mcp</code>（以 stdio 提供 MCP 服务）。</p>
+</section>
+
+<section>
+  <h2><span class="n">5</span>小提示</h2>
+  <ul>
+    <li><b>证书页提示找不到引擎</b>：确认 <code>tools\tongsuo\bin\tongsuo.exe</code> 与 exe 的相对位置没动；仍不行时在「生成引擎 → 手动路径」填入可用的 openssl / tongsuo 路径，点「使用此路径」。</li>
+    <li><b>Kafka 功能</b>需要你自己有一个可达的 Kafka 服务地址，本工具不内置 broker。</li>
+    <li><b>Syslog 只能绑定本机源地址</b>，不能伪造任意源 IP。</li>
+    <li><b>端口被占用</b>（如 SNMP Agent 的 161）时换一个高端口，并在查询页用相同端口访问。</li>
+    <li>遇到异常先看 <code>logs\</code> 目录：<code>runtime.log</code> 记录操作过程，<code>panic.log</code> 记录崩溃位置。</li>
+  </ul>
+</section>
+
+<div class="note"><b>Linux 服务器版</b>：本归档目录的 <code>..\..\linux\dist\</code> 内提供无界面版 <code>datasim</code>（常驻服务 + 命令行 + AI 助手接入 + 持续监控），安装与用法见其中的 <code>使用说明.html</code>；本说明书仅适用于 Windows 桌面版。</div>
+
+<footer>DataSim 数据模拟器 · 版本 3.9.1 · 2026-12-26 · ztsoft</footer>
+
+</div>
+</body>
+</html>

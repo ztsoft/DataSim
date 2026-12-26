@@ -1,0 +1,230 @@
+[package]
+authors = ["Eric Zhang"]
+name = "gm-tlcp"
+version = "0.8.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "TLCP (Transport Layer Cryptographic Protocol, GB/T 38636-2020) core library in pure Rust with SM2/SM3/SM4 support"
+repository = "https://github.com/GM-Engineers/gm"
+keywords = ["tlcp", "gmtls", "gm", "sm2", "cryptography"]
+categories = ["cryptography", "network-programming"]
+rust-version = "1.85"
+readme = "README.md"
+
+# ---------------------------------------------------------------------------
+# crates.io 发布清单控制
+# ---------------------------------------------------------------------------
+# 明确列出 crates.io **不**包含的路径，避免开发期工具/构建产物被打包：
+#   - `interop/`: Tongsuo 互测脚本与构建产物（仅在 GitHub 仓库可见）
+#   - `target/`: cargo 默认会排除，这里冗余声明做自检断言
+#   - `.github/`: CI workflow，不属于 crate
+#
+# 任何 PR 引入 `cargo package --list --allow-dirty` 中可见的新增目录前，
+# 请同时更新本表与 `scripts/check-publish.sh` 中的反断言列表，并在 CI
+# 通过 check-publish 后再合并。
+# ---------------------------------------------------------------------------
+exclude = [
+    # Tongsuo interop dev tooling (Docker scripts + build artifacts).
+    "interop/**",
+    # Internal publish/release self-check scripts (kept in the GitHub
+    # repo, not on crates.io).
+    "scripts/**",
+    "PUBLISHING.md",
+    # CI workflows — not part of the published crate.
+    ".github/**",
+    # Integration tests are repo-only: they require the GmSSL binary
+    # on PATH (see tests/gmssl_interop.rs) and `tests/support/` has
+    # GmSSL-specific PEM/PBKDF2 helpers that aren't useful to
+    # downstream users. Unit tests live inline in src/ via
+    # `#[cfg(test)]` and DO get exercised by every `cargo test`.
+    "tests/**",
+    # Cargo defaults — kept for explicit self-check assertions.
+    "/target",
+    "*.log",
+]
+
+[dependencies]
+# 国密算法原语（SM2/SM3/SM4/SM9）
+gm-crypto = { path = "../gm-crypto", version = "0.3.13" }
+gm-sm9-rs = { path = "../gm-sm9-rs", version = "0.1", default-features = false, features = ["pure-rust"] }
+
+# Phase E: `time` is required by `gm_crypto::x509::verify::verify_against_anchors`
+# (the optional `expected_domain` argument and the validity check on the leaf
+# cert both consume `OffsetDateTime`). gm-crypto re-exports the same type,
+# so we depend on the same minor version as gm-crypto to avoid two
+# `time` versions landing in the build graph. The pre-existing
+# `Cargo.toml:195` comment ("x509-parser/time: 仅 cert_verify 用,
+# 列入独立 cert-verify 子模块再决定") flagged this; the cert-verify
+# submodule is now gm-crypto's `x509/verify.rs` (Phase D-1) and the
+# dependency is justified.
+time = { version = "0.3", features = ["std", "parsing", "formatting", "macros"] }
+
+# Underlying EC primitive for the TLCP PMS KDF (x_hat transform,
+# ProjectivePoint arithmetic). We re-export gm-crypto's transitive
+# dep here to keep the pms module self-contained.
+elliptic-curve = "0.13"
+sm2 = { version = "0.13", features = ["arithmetic"] }
+
+# RSA primitive for the static-key RSA suites (E019/E01C/E059/E05A,
+# R-5). RSA is NOT a 国密 algorithm so we pull RustCrypto's `rsa`
+# crate directly into gm-tlcp (per 2026-09-08 user directive;
+# R-5 plan §3.8). The `sha2` feature is required for the SHA-256
+# PRF signature variant (E01C/E05A) — we currently use SM3-PRF for
+# all 12 suites per R-5 §8, but the digest infrastructure is
+# already in place for a future SHA-256-PRF feature flag (R-5 §9.1).
+rsa = { version = "0.9", default-features = false, features = ["std", "pem"] }
+sha2 = "0.10"
+signature = "2"
+sm3 = "0.5"  # for digest::Digest trait impl on Sm3Digest (R-5 helper)
+digest = "0.10"  # matches sm3 0.5's transitive dep; used for Sm3Core block API
+
+# 异步运行时（handshake / 流 I/O）
+tokio = { version = "1", features = ["io-util", "net", "sync", "time"] }
+
+# 错误定义
+thiserror = "2"
+
+# 密钥材料零化（握手密钥、会话密钥等敏感数据）
+zeroize = { version = "1", features = ["derive"] }
+
+# 安全随机数（handshake random、临时密钥对等）
+rand_core = { version = "0.6", features = ["getrandom"] }
+rand = { version = "0.10" }  # for SM9 IBC sign/encrypt (rand_core 0.6 OsRng doesn't impl rand 0.10 CryptoRng)
+
+# 常量时间比较（Finished 验签、HMAC 等）
+subtle = "2.6"
+
+# 结构化日志（handshake 状态、alert、错误追踪）
+#
+# We use the `log` facade (no implementation bundled) so the warning
+# can be captured by any log subscriber the host application
+# installs (env_logger / tracing-subscriber / slog / etc.) — see the
+# NEW-5 fix in CHANGELOG 0.6.7. Previously this warning went to
+# stderr via eprintln!, which polluted caller output and could not
+# be silenced / routed by the host's logging pipeline.
+log = "0.4"
+
+# Prometheus 指标（仅 record_bytes）
+metrics = "0.23"
+
+[features]
+default = []
+
+# DEPRECATED — kept as a no-op for source-level compatibility with
+# 0.2.x callers' build scripts. (See CHANGELOG 0.3.0.)
+#
+# In 0.2.x, `--features tlcp-strict` selected GB/T 38636-2020
+# spec-conformant behaviour (drop CKE u16 prefix, skip SKE for
+# static-ECC, SM2-KAP PMS, etc.). In 0.3.0 that behaviour IS the
+# default; this entry is preserved only so that existing
+# `Cargo.toml` lines like
+#     gm-tlcp = { version = "0.3", features = ["tlcp-strict"] }
+# continue to compile without a "feature not found" error. The
+# flag has no effect. Use no feature (or `tlcp-gmssl-compat`
+# below) instead.
+tlcp-strict = []
+
+# GmSSL-master wire-compatibility shim.
+#
+# When enabled, gm-tlcp restores the historical deviations that the
+# 0.2.x default build carried for byte-for-byte interop with GmSSL
+# 2026-06+ master (the legacy PRC TLCP deployment target):
+#   * ClientKeyExchange body has a redundant `uint16` length prefix
+#     that the spec (RFC 5246 §7.4.7 / GB/T 38636-2020 §6.4.1.6)
+#     does not require.
+#   * Server emits an ECDHE-style ServerKeyExchange for static-ECC
+#     suites (E013/E053) instead of the spec interpretation-B
+#     sig-only SKE that openHiTLS / Tongsuo 8.3.0 expect.
+#   * Server-side ECDHE PMS computes the raw 32-byte ECDH
+#     x-coordinate instead of the 48-byte SM2-KAP output.
+#   * Server does NOT send CertificateRequest / read client CV.
+#
+# New deployments targeting openHiTLS / Tongsuo / any standards-strict
+# peer should NOT enable it. Legacy GmSSL-master deployments should
+# opt in explicitly:
+#     gm-tlcp = { version = "0.3", features = ["tlcp-gmssl-compat"] }
+#
+# Note (gm-tlcp 0.3.1, R-2): spec-B SKE is now the default for
+# static-ECC suites. `tlcp-gmssl-compat` keeps the legacy
+# ECDHE-style SKE emit on those suites for byte-for-byte interop
+# with GmSSL master (interpretation-C).
+tlcp-gmssl-compat = []
+
+# 预留 feature 开关
+# grpc   = []   # tonic / gRPC over TLCP（待实现）
+# interop = []  # GmSSL 字节级对照向量（待实现）
+
+# Phase 12 (R-12 prep): enable the gm-ca-driven in-process cert
+# generation helper (`tests/support/gmca_cert_setup`). The helper is
+# gated on this feature because `gm_ca::profiles::tlcp::tlcp_server_sign_ecc`
+# and friends live behind the same feature flag in `gm-ca`. With this
+# feature enabled, the integration tests under `tests/` no longer
+# require the `gmssl` CLI on PATH for the in-process loopback suite.
+tlcp-profiles = ["gm-ca/tlcp-profiles"]
+
+# Phase 13 (R-13): enable the RSA in-process cert helper
+# (`tests/support/rsa_cert_setup`). The helper needs
+# `gm_ca::rsa_signer::RsaCaSigner` and the `tlcp_server_rsa()` /
+# `tlcp_client_rsa()` TLCP profile presets, both of which live behind
+# the `rsa` feature flag in `gm-ca`. Combined with `tlcp-profiles`,
+# the RSA in-process loopback tests (E059/E019/E05A/E01C) run
+# without `gmssl` on PATH and use real `RsaCaSigner`-issued RSA certs
+# instead of the pre-R-13 dummy 100-byte DER blob.
+#
+# We don't list `dep:rsa` here because `rsa` is already a
+# non-optional dependency of gm-tlcp (for the production
+# `rsa_helpers::RsaKeyPair`); it's available to integration tests via
+# the regular dep tree.
+rsa = ["gm-ca/rsa"]
+
+[dev-dependencies]
+# 集成测试用
+tokio = { version = "1", features = ["full"] }
+tokio-test = "0.4"
+
+# PEM 解码（提取 server 公钥给 with_server_sign_key 用）
+base64 = "0.22"
+
+# 调试代理 hex 输出
+hex = "0.4"
+
+# Phase 12: in-process cert generation for the SM2 ECDHE/ECC + KAP
+# loopback tests via `tests/support/gmca_cert_setup`. We opt into
+# `tlcp-profiles` so the helper has access to `gm_ca::profiles::tlcp::*`.
+# We do NOT enable the `rsa` feature here — the RSA in-process tests
+# use a dummy 100-byte cert blob and a locally-generated
+# `RsaKeyPair::generate(2048)` (no cert issuance needed).
+# PR-3.1 bumped gm-ca to 0.3.0 (P1-8 + P1-9 proto v0.3.0 + serde);
+# widen to ^0.3 to follow.
+# PR-4.2 bumps gm-ca to 0.4.0 (P1-1 configurable mTLS); follow.
+gm-ca = { path = "../gm-ca", version = "0.4", default-features = false, features = ["tlcp-profiles"] }
+
+# Phase 12: `pem::parse` is used by `gmca_cert_setup` to extract DER
+# from PEM-encoded certs returned by `gm_ca::CaSigner`. It's a
+# transitive dependency of `gm-ca` but we declare it explicitly here
+# because Cargo does not expose transitive deps to integration tests.
+pem = "3"
+
+# Phase 13 (R-13): `gm-der` is used by `rsa_cert_setup` to construct
+# a PKCS#10 CSR over the leaf RSA keypair (manual DER encoding —
+# `gm-crypto` has no `RsaCsrBuilder`). It's a transitive dependency
+# of `gm-ca` and `gm-crypto` but integration tests need it directly.
+gm-der = { path = "../gm-der", version = "0.1" }
+
+# CRL test fixtures. `gm-ca`'s `CaSigner::generate_crl` takes
+# `chrono::DateTime<Utc>` (gm-ca is an open-source external dep so
+# we pin the version gm-ca uses).
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# `gm-crypto` exposes x509-parser 0.16 transitively but we need it
+# directly in `gmca_cert_setup` to extract the cert serial number
+# for CRL entry construction.
+x509-parser = "0.16"
+
+# 注：以下依赖**不**进本 crate（避免污染 TLCP 边界 / 未直接使用）：
+#   - metrics/audit：emit 端直接用 tracing；落库/告警由应用层负责
+#   - sqlx/redis：会话存储抽象由协议调用方决定（与 TLS 1.3 共用）
+#   - x509-parser/time：仅 cert_verify 用，列入独立 cert-verify 子模块再决定
+#   - serde：TLCP 握手消息不走 JSON/Postcard 等通用序列化（用 ASN.1 + 自有 PRF）
+#   - async-trait：当前 API 用泛型而非 dyn trait
+#   - gm-der：未直接引用，ASN.1 编码方案待定
+#   - rand：rand_core 已足够；rand 0.10 仅 gm-tls 用（tls 1.3 握手流）

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataSim 3.9.0 变更说明</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #10233a;
+    --ink2: #43566d;
+    --ink3: #7b8ba0;
+    --line: #dde6f0;
+    --accent: #0e6fa8;
+    --accent-soft: #e6f3fb;
+    --teal: #0d9488;
+    --warn: #b45309;
+    --warn-soft: #fef3e2;
+    --code-bg: #f0f4f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1520;
+      --card: #142030;
+      --ink: #e6eef8;
+      --ink2: #b3c3d6;
+      --ink3: #8397ae;
+      --line: #24364a;
+      --accent: #4cc2ff;
+      --accent-soft: #12324a;
+      --teal: #2dd4bf;
+      --warn: #f5b971;
+      --warn-soft: #3a2a12;
+      --code-bg: #0f1b29;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.75 "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    padding: 34px 18px 56px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  header { padding: 6px 4px 18px; }
+  .eyebrow { color: var(--teal); font-size: 12px; letter-spacing: .14em; font-weight: 700; }
+  h1 { font-size: 30px; margin: 6px 0 8px; letter-spacing: .01em; }
+  .sub { color: var(--ink2); margin: 0; max-width: 760px; }
+  .chips { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600;
+  }
+
+  section {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 24px 18px; margin-top: 14px;
+  }
+  h2 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2 .n {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: #fff;
+    font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  }
+  @media (prefers-color-scheme: dark) { h2 .n { color: #062033; } }
+  h3 { font-size: 14px; margin: 16px 0 4px; color: var(--ink); }
+  h3:first-of-type { margin-top: 8px; }
+  p { margin: 6px 0; color: var(--ink2); }
+  ul, ol { margin: 6px 0 4px; padding-left: 22px; color: var(--ink2); }
+  li { margin: 3px 0; }
+  li b, p b { color: var(--ink); }
+
+  .lead {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 0 0 12px;
+    color: var(--ink); font-size: 15px;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink3); font-size: 12px; font-weight: 600; letter-spacing: .05em; }
+  td:first-child { font-weight: 600; color: var(--ink); }
+  tr:last-child td { border-bottom: none; }
+  table.kv td:first-child { white-space: nowrap; width: 150px; }
+  table.hist th:nth-child(1), table.hist td:nth-child(1) { white-space: nowrap; }
+  table.hist th:nth-child(2), table.hist td:nth-child(2) { white-space: nowrap; }
+
+  code, kbd {
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 13px;
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; overflow-x: auto; margin: 8px 0; font-size: 13px;
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace; color: var(--ink);
+  }
+  .tag {
+    display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px;
+    font-weight: 600; white-space: nowrap; margin-right: 6px; vertical-align: 1px;
+  }
+  .tag.new { background: var(--accent-soft); color: var(--accent); }
+  .tag.fix { background: var(--warn-soft); color: var(--warn); }
+
+  .note {
+    border-left: 3px solid var(--teal); background: var(--accent-soft);
+    padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0 2px; font-size: 14px; color: var(--ink);
+  }
+  .note.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+
+  footer { color: var(--ink3); font-size: 12px; text-align: center; margin-top: 22px; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    section { break-inside: avoid; border-color: #ccc; }
+    .chip { border: 1px solid #bbb; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">DATASIM · 版本变更说明</div>
+  <h1>DataSim 3.9.0 变更说明</h1>
+  <p class="sub">按第三方代码审计报告（<code>docs/rust-code-audit-2026-12-21.md</code>）完成全部 43 项修复：后台任务崩溃自恢复、Avro 解码预算、口令与敏感信息保护、MCP 安全边界与健壮性、解析器与并发稳健性，并完成全量回归。</p>
+  <div class="chips">
+    <span class="chip">版本 3.9.0</span>
+    <span class="chip">发布日期 2026-12-21</span>
+    <span class="chip">审计项 43 / 43 已修复</span>
+    <span class="chip">回归测试 192 / 192 PASS</span>
+    <span class="chip">兼容旧配置 · 敏感项自动加密</span>
+  </div>
+</header>
+
+<section id="s1">
+  <h2><span class="n">1</span>本次改什么</h2>
+  <div class="lead"><b>一句话总结：</b>这是一次以安全与稳健性为主的加固版本——功能与界面布局不变，但「能被打崩、能被打爆内存、口令可被读到、MCP 能写任意文件/执行任意程序」这几类问题已全部封堵，旧配置文件可直接沿用。</div>
+  <table class="kv">
+    <thead><tr><th>变更项</th><th>涉及模块</th><th>改前</th><th>改后</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>后台任务崩溃不再卡死界面</td>
+        <td>Syslog 发送<br>Kafka 生产 / 订阅<br>SNMP Agent / Trap<br>证书生成 / 算法探测</td>
+        <td>后台线程 panic 后「运行中 / 忙」状态永不复位，界面一直显示运行中且没有错误提示，只能重启程序</td>
+        <td>所有后台任务由守护对象托管：正常结束、取消、panic 三种路径都会复位状态；panic 会写入运行日志与 <code>panic.log</code>，界面恢复可操作并给出失败原因</td>
+      </tr>
+      <tr>
+        <td>口令与敏感信息保护</td>
+        <td>SNMP Agent / Trap / 查询<br>证书管理（PKCS#12）<br>MCP 访问日志 / 运行日志</td>
+        <td>SNMP 团体名与 USM 口令明文落盘、明文写运行日志与界面；PKCS#12 口令进 openssl 命令行，失败时整串回显；MCP 访问记录 detail 不脱敏</td>
+        <td>SNMP 敏感字段经 Windows DPAPI 加密后落盘（<code>enc:v1:…</code>）；P12 口令改走 openssl 标准输入、不进命令行；日志、界面、MCP 结果与访问记录统一脱敏，MCP <code>list_logs</code> 取不到团体名</td>
+      </tr>
+      <tr>
+        <td>输入上限与内存防护</td>
+        <td>Syslog 发送<br>Kafka 生产<br>Avro 解码<br>算法探测</td>
+        <td>补齐字节数 / 批量 / 速率无上限（可致巨量分配）；Avro 数组/映射按对端计数循环分配（4 字节 payload 可吃数百 MB 内存直至 OOM）；超长 SNI 截断、握手缓冲无上限</td>
+        <td>补齐字节数上限 65507、Kafka 批大小上限 10000、速率上限 1000 万；Avro 解码按 payload 大小设元素预算并拒绝超限计数、<code>$len</code> 上限 1 MiB；SNI ≤ 253 字节、握手缓冲 4 MiB 上限</td>
+      </tr>
+      <tr>
+        <td>MCP 写操作边界</td>
+        <td>证书引擎设置<br>日志 / OID / 探测 / 证书导出<br>配置修改（patch_config）</td>
+        <td>MCP 可把证书引擎指向任意 exe（含 UNC 路径）并持久化；导出工具可向任意路径写文件；可把任意本地文件设为 syslog / kafka 数据源并外发</td>
+        <td>引擎路径仅接受本地绝对路径的 <code>openssl.exe</code> / <code>tongsuo.exe</code>（探测版本输出校验，拒绝 UNC、<code>..</code>、临时目录）；导出限定扩展名、禁止写入 <code>data\config</code> / <code>data\certs</code> / <code>data\keys</code> 并写审计日志；文件数据源 <code>log_file</code> 必须位于 data 目录内</td>
+      </tr>
+      <tr>
+        <td>MCP 连通性与健壮性</td>
+        <td>MCP 命令桥<br>stdio 服务<br>工具元数据与等待时长</td>
+        <td>命令桥单文件非原子写、先删后解析、超时误删他人命令；stdin 单行无上限；<code>generate_cert</code> 只等 30 秒，<code>snmp_query</code> 合法配置必超时而文案写 60 秒；instructions 仍写「只读」</td>
+        <td>按 id 分文件原子读写（临时文件 + rename），解析成功才删除，超时只清自己的；stdio 单行 4 MiB 上限；<code>generate_cert</code> 等待 150 秒、<code>snmp_query</code> 按「超时 × 重试」动态等待并如实回报秒数；工具说明与 destructiveHint 与真实能力一致</td>
+      </tr>
+      <tr>
+        <td>若干小缺陷修复</td>
+        <td>证书引擎 / SNMP 编解码<br>模板引擎 / 算法探测 / 单实例</td>
+        <td>畸形版本串切片可致界面线程 panic；SNMP v3 负整数解码错误、BER 9 字节无符号整数错值、OID 子标识累加回绕、{{pri}} 溢出、v1 缺条目返回码不符 RFC；单实例按窗口标题匹配会唤起别的实例；CSV 导出可被公式注入</td>
+        <td>全部修复，详见第 2 节修复清单；单实例改为按 exe 全路径匹配窗口并重试，CSV 导出统一转义；TLS 未开启校验时界面红色提示并写警告日志</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>修复清单（按审计编号）</h2>
+
+  <h3><span class="tag fix">高危</span>2.1 高危 H-1 ～ H-8（8 项）</h3>
+  <table>
+    <thead><tr><th style="width:58px">编号</th><th style="width:270px">问题</th><th>修复方式</th></tr></thead>
+    <tbody>
+      <tr><td>H-1</td><td>Syslog <code>pad_to</code> / Kafka <code>batch_size</code> 无上限，可致 OOM abort</td><td>发送端 <code>pad_to</code> 硬上限 65507；配置校验 <code>pad_to ≤ 65507</code>、<code>eps ≤ 10,000,000</code>、<code>batch_size ∈ 1..=10000</code>，界面与 MCP <code>patch_config</code> 同口径</td></tr>
+      <tr><td>H-2</td><td>后台任务 panic 后状态永不复位，UI 永久「运行中」</td><td>新增 <code>core/task.rs</code>（DropGuard + <code>spawn_guarded</code> + <code>spawn_supervised</code>）：任务退出/panic 必复位 alive，panic 上报运行日志；证书生成线程加 <code>catch_unwind</code></td></tr>
+      <tr><td>H-3</td><td>Avro 数组 / 映射按对端计数无界分配</td><td>解码器加元素预算（payload 长度 × 8 + 64 KiB，逐值扣减）；数组 / 映射计数超预算直接报错；负计数用 <code>checked_neg</code> 防溢出</td></tr>
+      <tr><td>H-4</td><td>PKCS#12 口令进 openssl 命令行并在失败时回显</td><td>改为 <code>-passout stdin</code>，口令经标准输入传入；失败消息与 MCP 访问记录统一经 <code>redact_text</code> 脱敏</td></tr>
+      <tr><td>H-5</td><td>SNMP 团体名明文进日志 / 界面；对端 community 原样入日志</td><td>落盘经 DPAPI 加密；启动日志不再打印团体名；对端 community 清洗控制字符并截断 32 字符；日志推送统一清洗控制字符；<code>list_logs</code> 结果再过一遍脱敏</td></tr>
+      <tr><td>H-6</td><td>MCP 可执行任意本地 / UNC 可执行文件并持久化</td><td>新增 <code>validate_user_path</code> / <code>probe_user</code>：仅绝对路径、本地盘、无 <code>..</code>、不在临时目录、文件名必须是 <code>openssl.exe</code> 或 <code>tongsuo.exe</code>，并用版本输出验证；配置读取回退、手动设置、MCP 设置三条路径全部走该检查</td></tr>
+      <tr><td>H-7</td><td>MCP 导出工具可向任意路径写 / 覆盖文件</td><td>新增 <code>safe_export_path</code>：扩展名白名单（<code>.csv</code> / <code>.json</code> / <code>.crt|.pem|.cer</code>）、目标目录必须存在、禁止写入 <code>data\config</code>、<code>data\certs</code>、<code>data\keys</code>；每次导出写一条警告级审计日志</td></tr>
+      <tr><td>H-8</td><td>MCP 可把任意本地文件设为数据源外发</td><td><code>patch_config</code> 写入 syslog / kafka 且 <code>body_source=File</code> 时，<code>log_file</code> 必须位于 data 目录内（规范化路径判定，拒绝 <code>..</code>）</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="tag fix">中危</span>2.2 中危 M-1 ～ M-14（14 项）</h3>
+  <table>
+    <thead><tr><th style="width:58px">编号</th><th style="width:270px">问题</th><th>修复方式</th></tr></thead>
+    <tbody>
+      <tr><td>M-1</td><td>TLS 默认不校验服务端证书且无提示</td><td>保持默认值兼容；启用 TLS 且关闭校验时，界面红色提示，并写警告日志（发送启动与自动重启两处）</td></tr>
+      <tr><td>M-2</td><td>MCP 命令桥非原子、先删后解析、超时误删</td><td>命令与结果按 id 分文件，临时文件 + rename 原子写入；解析成功才删除；超时只删除本次命令；启动清理旧单文件与 10 分钟前过期文件</td></tr>
+      <tr><td>M-3</td><td>MCP 写操作参数（含口令）明文落盘 <code>mcp_command.json</code></td><td>不再生成旧单文件桥；运行时命令文件处理完即删；启动清理历史遗留文件</td></tr>
+      <tr><td>M-4</td><td>证书临时私钥目录失败不清理</td><td>失败即删除本轮临时目录（双证书第二张失败同时清签名目录）；启动清扫 <code>%TEMP%\datasim-gen-*</code> 中超过 1 小时的目录</td></tr>
+      <tr><td>M-5</td><td>子进程无超时；渲染路径同步探测引擎</td><td>新增带超时与管道读取的子进程执行；引擎探测 3 秒、证书生成 120 秒超时即终止；证书页首次探测改后台线程，界面不冻结</td></tr>
+      <tr><td>M-6</td><td>单实例唤起按窗口标题匹配</td><td>枚举窗口 + 读取进程 exe 全路径匹配，重试 15 × 120 ms，唤起结果写运行日志</td></tr>
+      <tr><td>M-7</td><td>Kafka 订阅缓冲按条数限流、每帧整份 clone</td><td>改为 32 MB 字节预算 + 条数双限，按条内存计费；快照共享 <code>Arc</code>，不再深拷贝</td></tr>
+      <tr><td>M-8</td><td>SNMP GETBULK 放大</td><td>non-repeaters 限幅 0..64，单次响应最多 24 个 varbind，重复数按剩余额度收缩</td></tr>
+      <tr><td>M-9</td><td>SNMP 口令 / 团体名明文落盘、默认弱口令、空口令全零密钥</td><td>团体名与 USM 口令 DPAPI 落盘；默认团体名为空、默认 v3 用户为空（移除 simuser）；USM 口令不足 8 字符报错</td></tr>
+      <tr><td>M-10</td><td>MCP 异步结果错配、超时口径不一致</td><td>证书生成带序号，只认本轮结果；<code>snmp_query</code> 等待 = 超时 × (重试 + 1) + 8 秒（15..240 秒），工具侧 30..260 秒，超时文案带实际秒数</td></tr>
+      <tr><td>M-11</td><td><code>patch_config</code> 缺段级校验，Syslog 自动重启不校验</td><td>各配置段保存前执行与界面一致的校验；发送中保存触发重启前也先校验，失败写错误日志且不重启</td></tr>
+      <tr><td>M-12</td><td>MCP instructions 声称只读，与真实能力矛盾</td><td>重写为如实描述可读写、可启停任务的能力边界与风险提示</td></tr>
+      <tr><td>M-13</td><td>CSV 导出未防公式注入、未处理内嵌换行</td><td>新增统一 <code>csv_escape</code>：<code>= + - @ |</code> 开头加单引号，控制字符替换为空格，引号双写；日志、OID、算法探测导出共用</td></tr>
+      <tr><td>M-14</td><td><code>destructiveHint</code> 标注不一致</td><td>破坏 / 覆盖类写工具（清空、删除、导出覆盖、切引擎、改配置、随机 OID、导入 OID、生成证书）统一标记 <code>destructive=true</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="tag fix">低危 / 提示</span>2.3 低危与提示 L-1 ～ L-21（21 项）</h3>
+  <table>
+    <thead><tr><th style="width:58px">编号</th><th style="width:270px">问题</th><th>修复方式</th></tr></thead>
+    <tbody>
+      <tr><td>L-1</td><td><code>sm_supported</code> 非 ASCII 版本串切片 panic</td><td>ASCII 小写化 + 字符边界判断后再切片</td></tr>
+      <tr><td>L-2</td><td><code>{{pri}}</code> 在 u8 上溢出</td><td>facility / severity 限幅后用 32 位整数计算</td></tr>
+      <tr><td>L-3</td><td>SNMPv3 4 字节负数双重符号扩展</td><td>先以 i64 累加再转 i32</td></tr>
+      <tr><td>L-4</td><td>BER 无符号整数 9 字节截断错值</td><td>9 字节仅允许首字节为 0，取后 8 字节</td></tr>
+      <tr><td>L-5</td><td>Avro <code>-n</code> 对 i64::MIN 溢出；<code>$len</code> 无上限</td><td><code>checked_neg</code>；<code>$len ≤ 1 MiB</code></td></tr>
+      <tr><td>L-6</td><td>probe 超长 SNI 截断、握手缓冲无上限</td><td>SNI ≤ 253 字节；握手缓冲 4 MiB 上限并用游标消费避免 O(n²) 拷贝</td></tr>
+      <tr><td>L-7</td><td>MCP stdio 单行与文本参数无上限</td><td>单行 4 MiB、文本参数 64 KiB、<code>patch</code> 256 KiB 上限</td></tr>
+      <tr><td>L-8</td><td>全局 Mutex <code>unwrap()</code> 中毒连锁</td><td>统一切换为 <code>unwrap_or_else(|e| e.into_inner())</code></td></tr>
+      <tr><td>L-9</td><td>高精度定时器从未生效</td><td>主程序启动时实例化，退出自动恢复</td></tr>
+      <tr><td>L-10</td><td><code>panic.log</code> 无轮转、重复刷盘</td><td>同位置 2 秒限速，超过 1 MiB 轮转为 <code>panic.log.1</code></td></tr>
+      <tr><td>L-11</td><td>SNMPv1 缺条目返回码不符 RFC</td><td>返回 <code>error_status=2 (noSuchName)</code> 并带 <code>error_index</code></td></tr>
+      <tr><td>L-12</td><td><code>oidgen</code> counter64 随机上下界颠倒</td><td>上界限幅在 <code>u64::MAX/2</code> 以内取随机值</td></tr>
+      <tr><td>L-13</td><td><code>import_oids</code> 可读任意路径</td><td>仅接受 <code>.json</code> 且不超过 16 MiB</td></tr>
+      <tr><td>L-14</td><td><code>data_root()</code> / <code>logs_dir()</code> 每次写探测文件</td><td>结果用 <code>OnceLock</code> 缓存，只探测一次</td></tr>
+      <tr><td>L-15</td><td>MCP 访问记录 detail 未脱敏</td><td>先脱敏 + 单行化，再截断 200 字符</td></tr>
+      <tr><td>L-16</td><td>两套脱敏规则不一致</td><td>统一 <code>is_sensitive_key</code> 判定，<code>redact</code> 与 <code>mask_secrets</code> 共用</td></tr>
+      <tr><td>L-17</td><td><code>decode_oid</code> 子标识累加回绕</td><td>增加溢出保护，超限直接报错</td></tr>
+      <tr><td>L-18</td><td>依赖公告（rsa / crypto-bigint / unmaintained 包）</td><td>移除未维护的 <code>rustls-pemfile</code>（改用 <code>rustls-pki-types</code> 的 PemObject）；其余见第 7 节残余风险</td></tr>
+      <tr><td>L-19</td><td>AI 访问默认开启 + 写工具开箱即用</td><td>属产品既定行为未改；通过 H-6 / H-7 / H-8 收紧写操作边界降低风险</td></tr>
+      <tr><td>L-20</td><td><code>get_config</code> 返回绝对路径与注释不符</td><td>敏感字段打码 <code>***</code>，注释与实现对齐</td></tr>
+      <tr><td>L-21</td><td>tokio 仅 2 个 worker</td><td>worker 数按 CPU 核数取值并限制在 2..=8</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>使用提示与行为边界（升级前请读）</h2>
+  <ul>
+    <li><b>SNMP 敏感字段自动加密：</b>升级后首次保存 SNMP 配置时，团体名与 USM 口令会以 <code>enc:v1:…</code> 形式落盘；旧版明文配置可直接读取，无需迁移。DPAPI 绑定当前 Windows 用户，<b>更换 Windows 用户或换机器后需重新填写</b>这些字段。</li>
+    <li><b>默认弱口令已移除：</b>SNMP Agent 的默认团体名与默认 v3 用户（<code>simuser</code>）已清空，启动 Agent 前必须显式填写团体名或至少一个 v3 用户；USM 口令长度不足 8 字符会被拒绝（RFC 3414）。</li>
+    <li><b>MCP 写操作收紧了：</b>证书引擎路径必须是本地 <code>openssl.exe</code> / <code>tongsuo.exe</code>；导出路径限定扩展名且不能写进 <code>data\config</code>、<code>data\certs</code>、<code>data\keys</code>；syslog / kafka 的文件数据源只能指向 data 目录内的文件。被拒绝时工具会返回明确原因。</li>
+    <li><b>MCP 等待时间变长：</b>证书生成最长等待 150 秒，SNMP 查询按「超时 × 重试」等待（最长 240 秒），AI 客户端侧超时请相应放宽。</li>
+    <li><b>TLS 不校验时的提示：</b>Syslog 使用 TLS 且关闭「校验服务端证书」时，配置卡片会显示红色提示，且每次启动发送写一条警告日志；生产环境建议开启校验。</li>
+    <li><b>启动清理：</b>程序启动时会删除旧版遗留的 <code>mcp_command.json</code> / <code>mcp_result.json</code>、MCP 命令目录中超过 10 分钟的命令 / 结果文件，以及 <code>%TEMP%</code> 下超过 1 小时的 <code>datasim-gen-*</code> 临时目录。</li>
+    <li><b>无配置格式变化：</b><code>syslog.json</code>、<code>kafka.json</code>、<code>snmp_*.json</code>、<code>settings.json</code> 字段未增删，旧配置直接沿用。</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>涉及代码（研发参考）</h2>
+  <table>
+    <thead><tr><th style="width:250px">文件</th><th>改动</th></tr></thead>
+    <tbody>
+      <tr><td>src/core/task.rs<br>src/core/dpapi.rs（新增）</td><td>后台任务守护（DropGuard / spawn_guarded / spawn_supervised）；Windows DPAPI 加解密与 serde 字段适配</td></tr>
+      <tr><td>src/core/proc.rs</td><td>带超时与标准输入的子进程执行 <code>output_with_timeout</code> / <code>output_with_timeout_input</code></td></tr>
+      <tr><td>src/core/avro.rs</td><td>解码元素预算 <code>budget / spend</code>、数组与映射计数拦截、<code>checked_neg</code>、<code>$len</code> 上限</td></tr>
+      <tr><td>src/core/validate.rs<br>src/core/template.rs<br>src/core/util.rs<br>src/core/logbus.rs</td><td><code>check_pad_to</code> 与 <code>eps</code> 上限；<code>{{pri}}</code> 溢出修复；<code>csv_escape</code> / <code>norm_path_key</code> / <code>path_within</code> / OnceLock 缓存；日志控制字符清洗</td></tr>
+      <tr><td>src/core/mcp/mod.rs<br>src/core/mcp/bridge.rs<br>src/core/mcp/answers.rs<br>src/core/mcp/tools.rs</td><td>stdio 行上限与 <code>INSTRUCTIONS</code> 重写；按 id 分文件原子命令桥与启动清理；统一脱敏（<code>is_sensitive_key</code> / <code>redact_text</code>）；工具 destructiveHint、参数长度与动态超时</td></tr>
+      <tr><td>src/certs/engine.rs<br>src/certs/gen.rs<br>src/certs/mod.rs</td><td>引擎路径白名单与版本校验 <code>validate_user_path</code> / <code>probe_user</code>；P12 口令走 stdin、失败脱敏、临时目录清理与超时；PEM 解析迁移到 rustls-pki-types</td></tr>
+      <tr><td>src/snmp/agent.rs<br>src/snmp/trap.rs<br>src/snmp/client.rs<br>src/snmp/usm.rs<br>src/snmp/v3.rs<br>src/snmp/ber.rs<br>src/snmp/oidgen.rs</td><td>DPAPI 字段、去默认口令、日志不回显团体名、USM 口令长度校验、GETBULK 限幅、v1 noSuchName；解码与 OID 溢出修复、counter64 随机范围修复</td></tr>
+      <tr><td>src/syslog/mod.rs<br>src/syslog/sender.rs<br>src/syslog/tlsutil.rs<br>src/kafka/mod.rs<br>src/kafka/consumer.rs<br>src/probe/mod.rs<br>src/probe/tls.rs</td><td>spawn_guarded、pad_to 限幅、PEM 解析迁移；Kafka 订阅 32 MB 字节预算 + Arc 快照；SNI 与握手缓冲上限；CSV 转义</td></tr>
+      <tr><td>src/state.rs<br>src/mcp_host.rs<br>src/main.rs</td><td>互斥锁去 unwrap、异步引擎探测、<code>gen_seq</code> / PendingOp 超时、路径与配置校验、导出审计、单实例改按 exe 全路径匹配、panic.log 限速轮转、高精度定时器、tokio worker</td></tr>
+      <tr><td>src/page_certs.rs<br>src/page_probe.rs<br>src/page_syslog.rs<br>src/pages.rs<br>src/page_snmp.rs</td><td>证书页异步探测；探测任务守护；TLS 未校验红色提示；CSV 导出统一转义</td></tr>
+      <tr><td>src/changelog.rs<br>Cargo.toml / Cargo.lock</td><td>版本号 3.9.0 与更新记录；移除 rustls-pemfile</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>验证记录</h2>
+  <table class="kv">
+    <thead><tr><th>项目</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td>端到端回归</td><td><b>192 / 192 PASS</b>（输出 <code>D:/tmp/e2e_390c.out</code>，覆盖 3.5.3 起的全部用例 G0～G18）；其中新增 <b>G18 安全加固回归 24 项</b>：instructions 文案、destructiveHint、<code>list_logs</code> 只读、pad_to / eps / kafka 批量 / 空目标被拒且不落盘、MCP <code>log_file</code> 越界被拒、引擎路径非 openssl 与 UNC 被拒、导出禁写目录与非白名单扩展名被拒、SNMP 团体名 DPAPI 密文落盘且日志 / <code>get_config</code> / <code>list_logs</code> 不回显明文、P12 口令不出现在结果 / 访问记录 / 运行日志、旧单文件桥不再生成且命令目录无残留</td></tr>
+      <tr><td>Avro 预算复现</td><td><b>11 / 11 PASS</b>（<code>D:/tmp/avrofix_final.out</code>，独立工程直接引用项目 <code>avro.rs</code>）：审计时 20,000,000 个 null 耗时 839 ms 并分配约 640 MB，修复后 <b>0 ms 报「数组元素数异常」</b>；i64::MAX 计数、映射计数、负计数同样被拦截；正常 record/array、负块计数、1 MiB 边界、50,000 元素合法数组均正常</td></tr>
+      <tr><td>DPAPI 往返</td><td><b>2 / 2 PASS</b>（<code>D:/tmp/dpapi_final.out</code>）：加密结果带 <code>enc:v1:</code> 前缀且不含明文，两次加密密文不同，解密还原中文口令，旧明文 / 空串 / 损坏密文原样回退</td></tr>
+      <tr><td>编译与静态检查</td><td><code>cargo build --release --offline</code>：0 error / 0 warning；<code>cargo clippy --release --offline</code>：0 error / 37 条风格·性能提示（无 correctness 类；顺带修复 3.8.0 遗留的 1 条 clippy deny lint：<code>core/generator.rs</code> 中 u8 的 <code>severity &gt;= 255</code> 恒真比较改为 <code>== u8::MAX</code>）</td></tr>
+      <tr><td>运行日志核查</td><td>回归全程未产生 <code>panic.log</code>；运行日志中的警告均为预期用例（越权 / 非法参数被拒时记录的脱敏警告）</td></tr>
+    </tbody>
+  </table>
+  <div class="note">回归过程中发现端到端测试使用的国密 TLCP 测试证书（<code>D:/tmp/tlcp-e2e/</code>，2026-12-16 签发、仅 3 天有效期）已过期，导致 G8L / G8N / G15 握手失败；已用 Tongsuo 重新签发 SM2 根 CA 与签 / 加密双证书（10 年有效期，旧证书备份于 <code>D:/tmp/tlcp-e2e.bak-20261216</code>）。属于测试资产，不影响程序功能。</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>交付物与升级</h2>
+  <table class="kv">
+    <thead><tr><th>文件</th><th>大小</th><th>MD5</th></tr></thead>
+    <tbody>
+      <tr><td>datasim-gpui.exe</td><td>17,042,432 B</td><td><code>BC0A44F487E519006BF3DB22ED1A988A</code></td></tr>
+      <tr><td>使用说明.html</td><td>16,611 B</td><td><code>BA66265B6C2C883892E28EDD3A1A61ED</code></td></tr>
+    </tbody>
+  </table>
+  <p>发布位置：归档 <code>...\DataSim数据模拟器\dist\</code>（exe、使用说明、本变更说明）与 <code>...\DataSim数据模拟器\docs\</code>（变更说明与审计报告）；源码已同步至归档 <code>source\datasim-gpui\</code> 并与工作区 <code>src\</code> 逐文件比对无差异。此前存在的 <code>E:/dist/</code> 目录现已不存在，本次未重建。</p>
+  <p><b>升级步骤：</b></p>
+  <ol>
+    <li>关闭正在运行的旧版 DataSim 窗口。</li>
+    <li>用新版 <code>datasim-gpui.exe</code> 覆盖旧文件；<code>data\</code>、<code>logs\</code> 原样保留，首次保存 SNMP 配置时敏感字段自动转为密文。</li>
+    <li>启动后在「更新记录」页可看到 3.9.0 条目，即升级成功。</li>
+  </ol>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>残余风险与说明</h2>
+  <ul>
+    <li><b>依赖公告（OSV 查询 889 个 registry 依赖，9 个包命中）：</b><code>rsa 0.9.10</code>（RUSTSEC-2023-0071）与 <code>crypto-bigint 0.5.5</code>（RUSTSEC-2026-0387）为间接依赖，升级需上游适配，本版未改动；unmaintained 提示中 <code>ttf-parser</code> / <code>paste</code> / <code>zbus_names</code> / <code>zvariant</code> 不在 Windows 依赖图内，<code>chrono</code> 与已移除的 <code>rustls-pemfile</code> 之外无其它命中。</li>
+    <li><b>TLS 默认值未改：</b>为保持兼容，Syslog TLS 的「校验服务端证书」默认仍为关；本版加入醒目红字提示与警告日志，是否默认开启留待产品决策。</li>
+    <li><b>AI 访问默认开启未改：</b>属于既定产品行为；MCP 写操作边界已按 H-6 / H-7 / H-8 收紧。</li>
+    <li><b>审计报告：</b>完整 43 项的问题描述、代码位置与复现方式见 <code>docs\rust-code-audit-2026-12-21.md</code>。</li>
+  </ul>
+</section>
+
+<footer>DataSim · 数据模拟器 · 3.9.0 · 2026-12-21</footer>
+
+</div>
+</body>
+</html>

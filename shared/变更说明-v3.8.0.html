@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataSim 3.8.0 变更说明</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #10233a;
+    --ink2: #43566d;
+    --ink3: #7b8ba0;
+    --line: #dde6f0;
+    --accent: #0e6fa8;
+    --accent-soft: #e6f3fb;
+    --teal: #0d9488;
+    --warn: #b45309;
+    --warn-soft: #fef3e2;
+    --code-bg: #f0f4f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1520;
+      --card: #142030;
+      --ink: #e6eef8;
+      --ink2: #b3c3d6;
+      --ink3: #8397ae;
+      --line: #24364a;
+      --accent: #4cc2ff;
+      --accent-soft: #12324a;
+      --teal: #2dd4bf;
+      --warn: #f5b971;
+      --warn-soft: #3a2a12;
+      --code-bg: #0f1b29;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.75 "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    padding: 34px 18px 56px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  header { padding: 6px 4px 18px; }
+  .eyebrow { color: var(--teal); font-size: 12px; letter-spacing: .14em; font-weight: 700; }
+  h1 { font-size: 30px; margin: 6px 0 8px; letter-spacing: .01em; }
+  .sub { color: var(--ink2); margin: 0; max-width: 760px; }
+  .chips { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600;
+  }
+
+  section {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 24px 18px; margin-top: 14px;
+  }
+  h2 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2 .n {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: #fff;
+    font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  }
+  @media (prefers-color-scheme: dark) { h2 .n { color: #062033; } }
+  h3 { font-size: 14px; margin: 16px 0 4px; color: var(--ink); }
+  h3:first-of-type { margin-top: 8px; }
+  p { margin: 6px 0; color: var(--ink2); }
+  ul, ol { margin: 6px 0 4px; padding-left: 22px; color: var(--ink2); }
+  li { margin: 3px 0; }
+  li b, p b { color: var(--ink); }
+
+  .lead {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 0 0 12px;
+    color: var(--ink); font-size: 15px;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink3); font-size: 12px; font-weight: 600; letter-spacing: .05em; }
+  td:first-child { font-weight: 600; color: var(--ink); }
+  tr:last-child td { border-bottom: none; }
+  table.kv td:first-child { white-space: nowrap; width: 150px; }
+  table.hist th:nth-child(1), table.hist td:nth-child(1) { white-space: nowrap; }
+  table.hist th:nth-child(2), table.hist td:nth-child(2) { white-space: nowrap; }
+
+  code, kbd {
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 13px;
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; overflow-x: auto; margin: 8px 0; font-size: 13px;
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace; color: var(--ink);
+  }
+  .tag {
+    display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px;
+    font-weight: 600; white-space: nowrap; margin-right: 6px; vertical-align: 1px;
+  }
+  .tag.new { background: var(--accent-soft); color: var(--accent); }
+  .tag.fix { background: var(--warn-soft); color: var(--warn); }
+
+  .note {
+    border-left: 3px solid var(--teal); background: var(--accent-soft);
+    padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0 2px; font-size: 14px; color: var(--ink);
+  }
+  .note.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+
+  footer { color: var(--ink3); font-size: 12px; text-align: center; margin-top: 22px; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    section { break-inside: avoid; border-color: #ccc; }
+    .chip { border: 1px solid #bbb; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">DATASIM · 版本变更说明</div>
+  <h1>DataSim 3.8.0 变更说明</h1>
+  <p class="sub">「导入文件」数据源改为每次点击开始前重新读取文件最新内容；Syslog 实时预览与 Kafka 消息预览每秒自动刷新；顺带修复 Syslog 发完后仍显示运行中的问题。</p>
+  <div class="chips">
+    <span class="chip">版本 3.8.0</span>
+    <span class="chip">发布日期 2026-12-18</span>
+    <span class="chip">回归测试 168 / 168 PASS</span>
+    <span class="chip">兼容旧配置 · 无需迁移</span>
+  </div>
+</header>
+
+<section id="s1">
+  <h2><span class="n">1</span>本次改什么</h2>
+  <div class="lead"><b>一句话总结：</b>Syslog 发送与 Kafka 生产在「导入文件」模式下，每次点击「开始」都会重新读取文件当前内容；两处实时预览改为每秒自动刷新，无需再手动点「刷新预览」。</div>
+  <table class="kv">
+    <thead><tr><th>变更项</th><th>涉及模块</th><th>改前</th><th>改后</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>文件内容每次开始前重读</td>
+        <td>Syslog 发送<br>Kafka 生产</td>
+        <td>任务启动时读取一次文件，之后修改文件不生效，必须重选文件或重启程序；文件缺失/为空时任务先启动、再异步报错</td>
+        <td>每次点击「开始发送 / 开始生产」时重新读取文件当前内容（编码自动探测/指定编码、过滤空行）；读取失败（不存在、为空、解码失败）在点击时立即拦截并提示，不启动任务</td>
+      </tr>
+      <tr>
+        <td>实时预览自动刷新</td>
+        <td>Syslog 发送<br>Kafka 生产</td>
+        <td>预览内容不会自己变，需要手动点击「刷新预览」</td>
+        <td>页面可见时每秒自动重算一次（时间、随机字段随时间变化；文件模式同时重读文件最新内容）；「刷新预览」按钮保留用于立即刷新</td>
+      </tr>
+      <tr>
+        <td>修复发完仍显示运行中</td>
+        <td>Syslog 发送</td>
+        <td>单行文件且未循环时，发完任务已结束但状态仍为运行中，必须先点「停止」才能再次点击「开始发送」</td>
+        <td>任务自然结束后状态自动恢复空闲，按钮恢复「开始发送」，可直接再次点击发送新内容</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>变更详情</h2>
+
+  <h3><span class="tag new">变更</span>2.1 「导入文件」数据源：每次开始前重新读取</h3>
+  <ul>
+    <li><b>点击时刻预读：</b>点击「开始发送 / 开始生产」后先做参数校验，再读取「导入日志文件 / 导入文件」指向的文件：按界面「文件编码」设置解码（留空则自动探测，兼容 GBK 等 Windows 日志常见编码），过滤空行，得到本次使用的行列表。</li>
+    <li><b>失败立即拦截：</b>文件不存在、内容为空或解码失败时，弹出「参数有误：读取数据文件失败：…」提示并写错误日志（<code>无法开始发送：读取数据文件失败：…</code> / <code>无法开始生产：…</code>），不创建发送任务。</li>
+    <li><b>运行日志留痕：</b>预读成功写入 <code>已重新读取数据文件：&lt;路径&gt;（N 行，本次发送使用该内容）</code>（Kafka 为「本次生产使用该内容」），便于确认本轮用了多少行、哪份文件。</li>
+    <li><b>重启同样重读：</b>Syslog 发送中保存配置触发自动重启时，重新读取文件最新内容再继续发送；读取失败则记录 <code>配置已保存，但重新开始发送失败：读取数据文件失败：…</code>。</li>
+    <li><b>本轮内容定格：</b>一轮发送使用点击时刻读到的内容，发送过程中修改文件不会让同一轮内容半途变化；停止或结束后再次点击「开始」，即使用新的文件内容。</li>
+    <li><b>覆盖范围：</b>已排查全部模块，具备「文件数据源」模式的只有 Syslog 发送与 Kafka 生产，两处已同步调整；SNMP Agent / Trap、Kafka 订阅、SNMP 查询、算法探测、证书管理等模块没有该模式。</li>
+  </ul>
+
+  <h3><span class="tag new">变更</span>2.2 实时预览每秒自动刷新</h3>
+  <ul>
+    <li>Syslog「实时预览」与 Kafka「消息预览」在所在页面可见时，每 1000 ms 重新生成一次预览内容；切到其他页面时不刷新，回到页面后立即重新计算。</li>
+    <li>时间类占位符、随机字段随秒变化；文件模式下预览会重新读取文件，文件被修改后 1 秒内自动反映到预览中（无需点击任何按钮）。</li>
+    <li>卡片说明同步更新为「每秒自动刷新；文件模式会重新读取文件最新内容」，「刷新预览」按钮保留用于立即刷新。</li>
+  </ul>
+
+  <h3><span class="tag fix">修复</span>2.3 Syslog 发完后状态未恢复</h3>
+  <ul>
+    <li>Syslog 发送句柄补充存活标志（与 Kafka 一致）：任务因发完、达到条数/时长上限或出错而结束时，运行状态自动置为空闲。</li>
+    <li>受影响场景：文件只有 1 行且未开启「循环发送」时，此前发完仍显示运行中，无法直接再次点击「开始发送」；现已自动恢复。</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>使用提示与行为边界</h2>
+  <ul>
+    <li><b>要更换文件内容：</b>停止当前任务（或等它自然结束）→ 修改文件 → 再次点击「开始发送 / 开始生产」；无需重选文件，也无需重启程序。</li>
+    <li><b>发送中改文件：</b>不会影响正在运行的那一轮（本轮内容在点击开始时已读取）；下一轮生效。发送中保存配置触发的 Syslog 自动重启会立即重读文件。</li>
+    <li><b>无配置格式变化：</b><code>syslog.json</code>、<code>kafka.json</code> 字段未变，旧配置直接沿用，无需迁移。</li>
+    <li><b>预览读取开销：</b>文件模式下预览每秒会读一次文件；文件特别大（几十 MB 以上）时可能带来可感知的磁盘 IO，仅影响预览显示，不影响实际发送。</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>涉及代码（研发参考）</h2>
+  <table>
+    <thead><tr><th style="width:250px">文件</th><th>改动</th></tr></thead>
+    <tbody>
+      <tr><td>src/core/generator.rs</td><td>新增 <code>read_source_lines</code>（读取非空行 + 编码处理 + 空文件校验）与 <code>preload_body_lines</code>（开始前预读，内置语料返回 None）；<code>GenParams</code> 新增 <code>preloaded_lines</code>，<code>Generator::new</code> 文件模式优先使用预读结果（未预读时仍自行读取，供预览使用）</td></tr>
+      <tr><td>src/syslog/mod.rs</td><td><code>SyslogHandle</code> 新增 <code>alive: Arc&lt;AtomicBool&gt;</code>，<code>is_running()</code> 同时判断 cancel 与 alive；<code>start()</code> 增加 <code>preloaded</code> 参数，任务结束时置 alive=false</td></tr>
+      <tr><td>src/syslog/sender.rs</td><td><code>run / run_udp / run_stream</code> 透传预读行，通过 <code>gen_params(&amp;cfg, preloaded)</code> 传入生成器</td></tr>
+      <tr><td>src/kafka/mod.rs</td><td><code>start()</code> 增加 <code>preloaded</code> 参数</td></tr>
+      <tr><td>src/kafka/producer.rs</td><td><code>gen_params</code> 增加 <code>preloaded</code> 并写入 <code>GenParams::preloaded_lines</code></td></tr>
+      <tr><td>src/main.rs</td><td><code>start_sending</code> 点击时预读文件、失败拦截与日志；<code>reapply_syslog_if_running</code> 重启前重读文件；采样循环内按 1 秒节流重算当前页预览（<code>App.preview_refresh</code>）</td></tr>
+      <tr><td>src/state.rs</td><td><code>start_kafka</code> 预读文件、失败拦截与日志，向 <code>kafka::start</code> 传入预读行</td></tr>
+      <tr><td>src/page_syslog.rs<br>src/page_kafka.rs</td><td>预览说明文案改为「每秒自动刷新；文件模式会重新读取文件最新内容」</td></tr>
+      <tr><td>src/changelog.rs<br>Cargo.toml</td><td>版本号升至 3.8.0，更新记录新增 3.8.0 条目</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>验证记录</h2>
+  <table class="kv">
+    <thead><tr><th>项目</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td>端到端回归</td><td><b>168 / 168 PASS</b>（输出 <code>D:\tmp\e2e_380.out</code>）；其中新增 <b>G5F 共 11 项</b>：文件模式 v1 发送→改文件→再次发送只收到 v2、单行未循环发完 running=false、文件缺失时 Syslog 与 Kafka 开始均被拒、恢复内置语料等</td></tr>
+      <tr><td>界面实测</td><td>文件写入 v1 后预览显示 v1；不点任何按钮，文件改为 v2 并等待约 2 秒，预览自动变为 v2 且时间戳同步变化（前后截图已归档）</td></tr>
+      <tr><td>编译</td><td><code>cargo build --release --offline</code>：0 error / 0 warning</td></tr>
+    </tbody>
+  </table>
+  <div class="note">回归过程中发现端到端测试使用的 TLS 测试证书（<code>D:\tmp\e2e_tls.crt</code>）已过期，已重新签发（CN=e2e.local，365 天）。属于测试资产，不影响程序功能。</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>交付物与升级</h2>
+  <table class="kv">
+    <thead><tr><th>文件</th><th>大小</th><th>MD5</th></tr></thead>
+    <tbody>
+      <tr><td>datasim-gpui.exe</td><td>16,952,832 B</td><td><code>5B8B4A49D21B908EAB709F3547A5CE58</code></td></tr>
+      <tr><td>使用说明.html</td><td>15,959 B</td><td><code>3D5857DEADAD66C141F3F05EA0CE273C</code></td></tr>
+    </tbody>
+  </table>
+  <p>发布位置：<code>E:\dist\</code> 与归档 <code>...\DataSim数据模拟器\dist\</code> 两处一致；源码已同步至归档 <code>source\datasim-gpui\</code>。</p>
+  <p><b>升级步骤：</b></p>
+  <ol>
+    <li>关闭正在运行的旧版 DataSim 窗口。</li>
+    <li>用新版 <code>datasim-gpui.exe</code> 覆盖（或直接运行 <code>E:\dist\datasim-gpui.exe</code>），<code>data\</code>、<code>logs\</code> 原样保留。</li>
+    <li>启动后在「更新记录」页可看到 3.8.0 条目，即升级成功。</li>
+  </ol>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>附录：近期版本速览（3.6.0 – 3.7.6）</h2>
+  <p>如团队此前已同步 12 月 16 日的各版本，本节可跳过；供尚未升级到 3.8.0 的同事快速了解全貌。</p>
+  <table class="hist">
+    <thead><tr><th style="width:76px">版本</th><th style="width:104px">日期</th><th>要点</th></tr></thead>
+    <tbody>
+      <tr><td>3.7.6</td><td>2026-12-16</td><td>「AI 访问」三个复制按钮改名并各附用途说明：复制提示词 / 复制 MCP 配置 / 复制启动命令</td></tr>
+      <tr><td>3.7.5</td><td>2026-12-16</td><td>「交给 AI 配置」与「客户端配置」合并为一张卡片</td></tr>
+      <tr><td>3.7.4</td><td>2026-12-16</td><td>「AI 访问」页移除与运行日志重复的「访问状态」卡片</td></tr>
+      <tr><td>3.7.3</td><td>2026-12-16</td><td>AI 访问新增「启动时默认开启」（<code>settings.json</code> 的 <code>ai_access_default</code>，默认开），启动时自动开启并写回</td></tr>
+      <tr><td>3.7.2</td><td>2026-12-16</td><td>MCP 调用记录新增调用端 IP；AI 访问日志统一到「运行日志」页下方独立框，上下两框展示</td></tr>
+      <tr><td>3.7.1</td><td>2026-12-16</td><td>算法探测导出 CSV 默认命名「被探测对象_时间戳.csv」；单实例锁按程序目录隔离</td></tr>
+      <tr><td>3.7.0</td><td>2026-12-16</td><td>8 个模块配置全部支持保存与启动恢复；MCP 扩展至 37 个工具（10 只读 + 27 操作），配置读写全量覆盖</td></tr>
+      <tr><td>3.6.1</td><td>2026-12-16</td><td>算法探测支持 PQC 抗量子探测（ML-KEM / ML-DSA）；结论改为等保 2.0 / 密评三级测评项分析；侧栏导航调整</td></tr>
+      <tr><td>3.6.0</td><td>2026-12-16</td><td>新增「算法探测」页：HTTPS / TLS / TLCP 逐版本逐套件枚举与证书抓取，SSH 读取 KEXINIT 全量算法清单</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>DataSim 数据模拟器 · 变更说明 v3.8.0 · 2026-12-18 · ztsoft</footer>
+</div>
+</body>
+</html>

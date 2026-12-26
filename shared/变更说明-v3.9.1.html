@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataSim 3.9.1 变更说明</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#10233a;--ink2:#43566d;--ink3:#7b8ba0;--line:#dde6f0;--accent:#0e6fa8;--accent-soft:#e6f3fb;--teal:#0d9488;--code-bg:#f0f4f9}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1520;--card:#142030;--ink:#e6eef8;--ink2:#b3c3d6;--ink3:#8397ae;--line:#24364a;--accent:#4cc2ff;--accent-soft:#12324a;--teal:#2dd4bf;--code-bg:#0f1b29}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 "Microsoft YaHei UI","Microsoft YaHei","Segoe UI",system-ui,sans-serif;padding:32px 16px 56px}
+.wrap{max-width:900px;margin:0 auto}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:0 0 16px}
+h1{font-size:24px;margin:0 0 4px}h1 small{font-size:14px;color:var(--ink3);font-weight:400;margin-left:8px}
+h2{font-size:17px;color:var(--accent);margin:0 0 10px}h3{font-size:14.5px;margin:14px 0 4px;color:var(--teal)}
+p{margin:6px 0}ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
+code{font-family:Consolas,"Cascadia Code",monospace;font-size:13px;background:var(--code-bg);border-radius:5px;padding:1px 5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}th,td{border-bottom:1px solid var(--line);text-align:left;padding:6px 8px;vertical-align:top}th{color:var(--ink3);font-weight:600}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--accent-soft);color:var(--accent);margin-right:6px}
+.muted{color:var(--ink3);font-size:13px}
+</style>
+</head>
+<body><div class="wrap">
+<div class="card">
+<h1>DataSim 3.9.1 变更说明<small>2026-12-26 · Windows 桌面版 + Linux 无界面版</small></h1>
+<p>本次更新集中解决了上一版本发现的安全与稳定性问题，并<strong>首次提供 Linux 无界面版</strong>（命令行 + AI 助手接入 + 常驻服务 + 持续监控）。原有配置、证书库与使用习惯保持不变，直接覆盖升级即可。</p>
+</div>
+
+<div class="card">
+<h2>一、安全防护</h2>
+<ul>
+<li><span class="tag">AI 助手</span>AI 通过 MCP 发送数据时，不能再把证书、私钥、密钥或配置目录当成数据文件外发；导出只能写到允许的目录且绝不覆盖已有文件，导出证书/私钥/口令包同样受保护；证书生成只能使用系统或程序自带目录里的 OpenSSL / Tongsuo。</li>
+<li><span class="tag">凭据</span>口令、SNMP 团体名与认证口令加密保存在本机（仅当前 Windows 用户可解）；界面列表、运行日志与历史 AI 访问记录不再原样显示；PKCS#12 口令不出现在命令行参数中。</li>
+<li><span class="tag">校验</span>SNMP 团体名、USM 口令、Trap/查询目标地址必填必检；AI 修改配置时未知字段直接报错；Kafka 订阅参数范围限制；认证加密用户的 SNMPv3 请求不会被降级绕过，设备重启计数持久保存防重放。</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>二、稳定性与性能</h2>
+<ul>
+<li>发送任务（Syslog / Kafka 生产与订阅 / SNMP Agent 与 Trap）异常时自动复位并写日志，界面不再卡在「运行中」；后台任务出现异常有明确提示。</li>
+<li>证书引擎探测与 ML-KEM 密钥生成改到后台执行，点按钮不再冻结界面；外部程序（OpenSSL 等）超时可靠终止。</li>
+<li>超大或异常数据有上限保护：Avro 复杂/异常数据不再拖慢或误报，OID 条目数量与长度受限、大列表分页返回，单次 AI 工具结果不超过 1 MiB。</li>
+<li>多项细节修正：证书生成临时私钥文件稳定清理；PKCS#12 口令含特殊字符的报错更明确；CSV 导出内容更安全；SNMP 大整数/长 OID 解析不再出错。</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>三、体验与 AI 接入</h2>
+<ul>
+<li>长任务（证书生成、SNMP 查询）进行期间，其他 AI 指令照常响应；等待超时按操作类型与重试次数动态计算，文案更准确。</li>
+<li>AI 工具描述与参数校验更清晰，界面新增「更新记录」业务化说明（本说明即对应内容）。</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>四、Linux 无界面版 <span class="tag">新增</span></h2>
+<p>同一套业务代码编译为单个可执行文件 <code>datasim</code>，适合在 Linux 服务器上长期运行、由脚本或 AI 助手控制：</p>
+<ul>
+<li><b>常驻服务</b> <code>datasim daemon</code>：HTTPS REST 接口（默认 <code>127.0.0.1:18765</code>），首次启动自动用本机 OpenSSL 签发服务器证书（SAN 含本机地址），Bearer 令牌鉴权；支持双向证书认证（mTLS，可选择必需/可选）与国密 TLCP 双证书模式；证书可热更新不中断服务。</li>
+<li><b>命令行</b> <code>datasim &lt;子命令&gt;</code>：Syslog / Kafka / SNMP（Agent、Trap、查询）/ 证书 / OID / KEM / 算法探测 / 配置 / 日志 / 监控 全套操作，与 AI 工具共用同一套校验与审计。</li>
+<li><b>AI 助手（MCP）</b> <code>datasim mcp</code>：与 Windows 版同名同参数的 37 个工具，另加 2 个只读监控工具；自动连接本机常驻服务。</li>
+<li><b>持续监控</b>（新增）：CPU（总/分核/负载）、内存与交换、磁盘容量与 IO、网卡速率与错包丢包、DataSim 自身占用；每秒采样，历史 CSV 存 7 天，超阈值自动告警；命令行、接口与 AI 工具均可查询。</li>
+<li><b>部署</b>：附 systemd 服务单元与一键安装脚本；详细步骤、REST 接口、mTLS/TLCP 配置与故障排查见 <code>linux\dist\使用说明.html</code> 与 <code>linux\dist\README.md</code>。</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>五、交付物与校验</h2>
+<table>
+<tr><th>文件</th><th>大小</th><th>MD5</th></tr>
+<tr><td><code>windows\dist\datasim-gpui.exe</code>（Windows 桌面版）</td><td>17,084,928 B</td><td><code>e0c19e7db632f52cd12d479170c37178</code></td></tr>
+<tr><td><code>linux\dist\datasim-3.9.1-linux-x86_64.tar.gz</code></td><td>2,422,651 B</td><td><code>6fe1ad79231c8ef606f5746402b8bf08</code></td></tr>
+<tr><td>↳ 包内 <code>datasim</code>（Linux 二进制）</td><td>5,103,448 B</td><td><code>c1a448739deb814d0cbd684cc35857d9</code></td></tr>
+<tr><td><code>linux\dist\使用说明.html</code></td><td>18,780 B</td><td><code>9d7b0d4df4be5e18580d30ec0f98c3a7</code></td></tr>
+</table>
+<p class="muted">升级提示：Windows 版直接覆盖 <code>datasim-gpui.exe</code>，配置与证书库原样可用；如曾使用较旧版本保存的口令字段在极少数情况下不可解密，程序会明确提示重新填写。Linux 版请按 <code>使用说明.html</code> 安装（需系统自带 <code>libssl.so.3</code>）。</p>
+</div>
+</div></body></html>

@@ -1,0 +1,15 @@
+# —— 构建产物（不进仓库）——
+target/
+source/datasim-gpui/dist/
+source/datasim-gpui/dist-linux/
+
+# —— 运行残留（exe 首次运行自动生成）——
+windows/dist/data/
+windows/dist/logs/
+*.log
+*.bak
+
+# —— 系统垃圾文件 ——
+Thumbs.db
+desktop.ini
+.DS_Store

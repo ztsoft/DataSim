@@ -1,0 +1,20 @@
+# 用户级 systemd 单元（systemctl --user enable --now datasim）
+# 安装：mkdir -p ~/.config/systemd/user && cp datasim-user.service ~/.config/systemd/user/datasim.service
+# 说明：普通用户无法绑定 <1024 端口（SNMP 161 / syslog 514），请改用高位端口（如 1161 / 1514）。
+[Unit]
+Description=DataSim headless simulator daemon (user)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=DATASIM_HOME=%h/.local/share/datasim
+Environment=DATASIM_LISTEN=127.0.0.1:18765
+ExecStart=%h/.local/bin/datasim daemon --foreground
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=15
+LimitNOFILE=65536
+
+[Install]
+WantedBy=default.target

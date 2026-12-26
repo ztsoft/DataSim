@@ -1,0 +1,52 @@
+# DataSim · 工程约定
+
+## 每次功能变更必须同步的四件事
+
+变更代码后，以下四处按实际情况一并更新，**缺一不可**：
+
+1. **`src/pages.rs` 的 `help_page()`** —— 界面「使用说明」页。
+   新增能力、改了默认值、加了限制，都要写进对应卡片；新增一整类能力就加一张卡片。
+   用户只能通过这里了解软件能干什么，滞后即等于没有。
+
+2. **`src/changelog.rs` 的 `RELEASES`** —— 数组**头部**加一条记录。
+   一条记录说清「改了什么 + 为什么」，不要只写「优化」「修复」。
+
+3. **`Cargo.toml` 的 `version`** —— 每次对外交付必须提升。
+
+4. **`E:\Onedrive\AI Agentics\DataSim数据模拟器\`** —— 归档目录，**按系统分家**：
+   Windows 相关进 `windows\`（`windows\dist\datasim-gpui.exe`、`windows\docs\` 开发记录、`windows\spec\`、`windows\scripts\`）；
+   Linux 相关进 `linux\`（`linux\dist\`、`linux\docs\`）；共用文档进 `shared\`（变更说明、UI 设计风格、审计报告）；
+   改动过的 `.rs` 同步到 `source\datasim-gpui\`；README 与根 `MD5SUMS.txt` 涉及处同步。
+
+## 交付前自检
+
+- `cargo build --release` 无 error（warning 可留，但新增的要清）
+- 涉及界面的改动要截图确认，不能只靠编译通过
+- 涉及算法/协议/子进程的改动要跑可验证的端到端路径（如 `--selftest-cert`）
+- 图标：新增图标必须同时放 `assets/icons/` 并在 `assets.rs` 登记，否则静默缺失
+
+## 技术约束（踩过的坑）
+
+- **GPUI `cx.listener` 闭包签名是 `(this, event, window, cx)`**，第一个参数是 `&mut App`
+- **文件对话框必须用 `AsyncFileDialog`**，同步 API 会在主线程跑模态泵，重入 GPUI 直接 abort
+- **子进程一律用 `proc::hidden`**（`CREATE_NO_WINDOW`），否则闪黑窗
+- **程序本身是 windows 子系统**（`#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]`），
+  因此命令行自测要走「写文件」而不是 stdout
+- **自编译铜锁的 OPENSSLDIR 是编译时路径**，调用时必须显式传 `OPENSSL_CONF`
+- **msys 环境批量编译并发压到 4**，16 并发会触发 safe-delete 守卫导致整批失败
+
+## 归档目录结构
+
+```
+E:\Onedrive\AI Agentics\DataSim数据模拟器\
+  windows\dist\        datasim-gpui.exe + 使用说明.html + tools\tongsuo\ + data\（运行数据）；运行时日志在 exe 同级 logs\
+  windows\docs\        开发记录（过程记录）
+  windows\spec\        01-功能规格 / 02-界面规格 / 03-配置文件格式 / 04-验收清单 / 04-Tongsuo编译
+  windows\scripts\     界面自动化脚本（shot.ps1 / make-icon.ps1 等）
+  linux\dist\          datasim-3.9.1-linux-x86_64.tar.gz + 使用说明.html + README.md + MD5SUMS.txt
+  linux\docs\          README-linux.md / 使用说明-linux.html / Linux 设计文档
+  shared\              变更说明-v*.html / UI设计风格.* / 代码审计与影响报告 / TLCP 互通记录
+  source\datasim-gpui\src\   与工程同步的源码（GUI 与 headless 共用）
+  MD5SUMS.txt          交付物统一校验清单（路径相对项目根）
+  README.md / CLAUDE.md
+```

@@ -1,0 +1,13 @@
+# 文本文件统一以 LF 入库/检出（二进制由 git 自动识别，不受影响）；
+# 保证跨平台 clone 后 MD5SUMS.txt 所列文件字节一致。
+* text=auto eol=lf
+
+# 明确声明为二进制的交付物（避免任何换行/差异处理）
+*.exe binary
+*.dll binary
+*.ico binary
+*.png binary
+*.tar.gz binary
+*.bin binary
+*.p12 binary
+*.gz binary

@@ -1,0 +1,30 @@
+# Build artifacts
+/target/
+**/target/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test coverage
+*.prof
+*.sym
+*.pdb
+
+# Fuzzing outputs (when/if fuzz targets are added)
+fuzz/corpus/
+fuzz/artifacts/
+fuzz/crash-*
+
+# Cert / key artefacts that should never be committed
+tests/**/*.pem
+tests/**/*.key
+tests/**/*.crt
+tests/**/*.csr
+tests/fixtures/
