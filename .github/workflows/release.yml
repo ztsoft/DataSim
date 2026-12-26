@@ -6,6 +6,8 @@ name: Release
 # workflow_dispatch 可手动演练：只构建并打包为 Actions artifact，不创建 Release。
 # 发版前须先把 Cargo.toml 的 version、shared/变更说明-v<版本>.html 等内容改好提交，
 # 并让标签名 v<版本> 与 Cargo.toml 版本一致（publish 步骤会校验）。
+# CI 环境注意事项（删除本机用 .cargo/config.toml、RUSTUP_TOOLCHAIN、Windows 环境变量）
+# 与 ci.yml 开头注释一致，详见 shared/维护手册.md「GitHub Actions 持续集成与发版」。
 
 on:
   push:
@@ -19,8 +21,13 @@ jobs:
   linux-package:
     name: Linux 完整包
     runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable-x86_64-unknown-linux-gnu
     steps:
       - uses: actions/checkout@v7
+
+      - name: 去掉本机专用 .cargo/config.toml（rsproxy 镜像 + 本机 linker 路径）
+        run: rm -f source/datasim-gpui/.cargo/config.toml
 
       - name: 安装系统依赖（OpenSSL 头文件 / pkg-config）
         run: |
@@ -34,6 +41,7 @@ jobs:
         with:
           workspaces: source/datasim-gpui -> target
           key: linux-release
+          cache-targets: "false"
 
       - name: 构建 datasim（crates 走 crates.io 官方源）
         run: DATASIM_CRATES_MIRROR=off bash source/datasim-gpui/scripts/build-linux.sh --locked
@@ -55,11 +63,16 @@ jobs:
   windows-package:
     name: Windows 完整包
     runs-on: windows-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+
+      - name: 去掉本机专用 .cargo/config.toml（rsproxy 镜像 + 本机 linker 路径）
+        run: rm -f source/datasim-gpui/.cargo/config.toml
 
       - name: 安装 MSYS2 MinGW-w64 工具链（gcc / binutils / windres）
         uses: msys2/setup-msys2@v2
@@ -77,6 +90,7 @@ jobs:
         with:
           workspaces: source/datasim-gpui -> target
           key: windows-release
+          cache-targets: "false"
 
       - name: 版本号（取 Cargo.toml）
         id: ver
@@ -87,9 +101,8 @@ jobs:
 
       - name: 构建 Windows 桌面版
         run: |
-          # 从仓库外目录调用，避开仓库内 .cargo/config.toml 与 rust-toolchain.toml 的本机路径
+          # 从仓库外目录调用，避开仓库内 .cargo/config.toml 的本机路径
           cd "$GITHUB_WORKSPACE/.."
-          export RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu
           export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(cygpath -m "$(command -v x86_64-w64-mingw32-gcc)")"
           export WINDRES="$(cygpath -w "$(command -v windres)")"
           echo "linker=$CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER"

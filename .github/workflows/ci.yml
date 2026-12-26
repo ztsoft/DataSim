@@ -1,10 +1,14 @@
 name: CI
 
 # 每次 push 到 main / 提 PR 时构建两个平台并自测。
-# 说明：仓库 source/datasim-gpui/.cargo/config.toml 与 rust-toolchain.toml 写的是
-# 作者本机路径（linker、GCC_EXEC_PREFIX、crates 镜像），CI 一律从仓库外目录用
-# --manifest-path 调用 cargo 绕开它们；Windows 侧用 MSYS2 的 gcc/windres 并
-# 通过环境变量覆盖 linker（详见 shared/维护手册.md「GitHub Actions」一节）。
+# 说明：仓库 source/datasim-gpui/.cargo/config.toml（rsproxy 镜像 + 本机 linker 路径）与
+# rust-toolchain.toml（windows-gnu 通道）是作者本机配置，CI 里：
+#   1) 第一步删掉该 .cargo/config.toml（只影响 CI 工作副本；构建本来就从仓库外目录
+#      用 --manifest-path 调用 cargo，不读它），这样 rust-cache 的 cargo metadata 走
+#      crates.io 官方源而不是 rsproxy 镜像；
+#   2) 用 job 级 RUSTUP_TOOLCHAIN 指定本次要用的工具链；
+#   3) Windows 侧用 MSYS2 的 gcc/windres，并以环境变量覆盖 linker 与 WINDRES。
+# 详见 shared/维护手册.md「GitHub Actions 持续集成与发版」一节。
 
 on:
   push:
@@ -23,8 +27,13 @@ jobs:
   linux:
     name: Linux 无界面版（构建 + selftest + 单测）
     runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable-x86_64-unknown-linux-gnu
     steps:
       - uses: actions/checkout@v7
+
+      - name: 去掉本机专用 .cargo/config.toml（rsproxy 镜像 + 本机 linker 路径）
+        run: rm -f source/datasim-gpui/.cargo/config.toml
 
       - name: 安装系统依赖（OpenSSL 头文件 / pkg-config）
         run: |
@@ -38,6 +47,7 @@ jobs:
         with:
           workspaces: source/datasim-gpui -> target
           key: linux-headless
+          cache-targets: "false"
 
       - name: 构建 datasim（crates 走 crates.io 官方源）
         run: DATASIM_CRATES_MIRROR=off bash source/datasim-gpui/scripts/build-linux.sh --locked
@@ -50,18 +60,22 @@ jobs:
       - name: 库单元测试
         run: |
           cd source
-          RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu \
-            cargo test --manifest-path datasim-gpui/Cargo.toml --locked \
+          cargo test --manifest-path datasim-gpui/Cargo.toml --locked \
             --lib --no-default-features --features headless
 
   windows:
     name: Windows 桌面版（构建）
     runs-on: windows-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+
+      - name: 去掉本机专用 .cargo/config.toml（rsproxy 镜像 + 本机 linker 路径）
+        run: rm -f source/datasim-gpui/.cargo/config.toml
 
       - name: 安装 MSYS2 MinGW-w64 工具链（gcc / binutils / windres）
         uses: msys2/setup-msys2@v2
@@ -79,12 +93,12 @@ jobs:
         with:
           workspaces: source/datasim-gpui -> target
           key: windows-gnu
+          cache-targets: "false"
 
       - name: 构建 Windows 桌面版
         run: |
-          # 从仓库外目录调用，避开仓库内 .cargo/config.toml 与 rust-toolchain.toml 的本机路径
+          # 从仓库外目录调用，避开仓库内 .cargo/config.toml 的本机路径
           cd "$GITHUB_WORKSPACE/.."
-          export RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu
           export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(cygpath -m "$(command -v x86_64-w64-mingw32-gcc)")"
           export WINDRES="$(cygpath -w "$(command -v windres)")"
           echo "linker=$CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER"
