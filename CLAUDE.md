@@ -14,11 +14,12 @@
 3. **`Cargo.toml` 的 `version`** —— 每次对外交付必须提升。
 
 4. **`E:\Onedrive\AI Agentics\DataSim数据模拟器\`** —— 归档目录，**按系统分家，别混放**：
-   - Windows 相关只进 `windows\`：`windows\dist\DataSim-<版本>-Windows-x64.zip`（Windows 完整包：exe + 使用说明 + 变更说明 + `tools\tongsuo\` + 包内 `MD5SUMS.txt`）、`windows\dist\使用说明.html`（散装）、`windows\docs\`（开发记录，过程资料不要放进 `dist\`）、`windows\spec\`、`windows\scripts\`；改动过的 `.rs` 同步到 `source\datasim-gpui\`。
-   - Linux 相关只进 `linux\`：`linux\dist\`（tar 完整包、散装 `使用说明.html` / `README.md`、`MD5SUMS.txt`）、`linux\docs\`（`README-linux.md`、`使用说明-linux.html`、设计文档）；`source\datasim-gpui\docs\` 同步一份 `变更说明-v*.html` 供打包脚本入包。
-   - 两平台共用文档放 `shared\`：`变更说明-v*.html`、`UI设计风格.*`、代码审计 / 影响报告、`维护手册.md`、`images\`（README 用图：logo 与 5 张界面截图）等。
-   - 项目根只留 `README.md`（项目主页，仿开源项目写法：徽章 / 特性 / 下载 / 文档 / 致谢 / 许可）、`CLAUDE.md`、`MD5SUMS.txt`、`windows\`、`linux\`、`shared\`、`source\`；构建 / 验收 / 校验 / 归档细节写在 `shared\维护手册.md`，README 只放摘要并链接过去。
-   - 发版后同步：根 README 的「📦 下载」表与 GitHub Release 附件名 / MD5 一致（附件名只用 ASCII），`MD5SUMS.txt` 与 `shared\维护手册.md` 第七节一致。
+   - Windows 相关只进 `windows\`：`windows\dist\DataSim-<版本>-Windows-x64.zip`（Windows 完整包：exe + 使用说明 + 变更说明 + LICENSE + `tools\tongsuo\` + 包内 `MD5SUMS.txt`）、`windows\dist\使用说明.html`（散装）、`windows\docs\`（开发记录，过程资料不要放进 `dist\`）、`windows\spec\`、`windows\scripts\`；改动过的 `.rs` 同步到 `source\datasim-gpui\`。
+   - Linux 相关只进 `linux\`：`linux\dist\`（tar 完整包：datasim + install.sh + systemd + 使用说明 + README + 变更说明 + LICENSE + 包内 `MD5SUMS.txt`；散装 `使用说明.html` / `README.md`、`MD5SUMS.txt`）、`linux\docs\`（`README-linux.md`、`使用说明-linux.html`、设计文档）；`source\datasim-gpui\docs\` 同步一份 `变更说明-v*.html` 供打包脚本入包。
+   - 两平台共用文档放 `shared\`：`变更说明-v*.html`、`UI设计风格.*`、代码审计 / 影响报告、`维护手册.md`、`images\`（README 用图：logo、首屏深/浅色、11 页截图；`languages\` 12 个语言徽章 SVG）等。
+   - 项目根只留 `README.md`（简体中文项目主页，仿开源项目写法：徽章 / 特性 / 下载 / 文档 / 致谢 / 许可）、`readme\`（`README.zh-TW.md` 繁體中文、`README.en.md` English）、`LICENSE`（AGPL-3.0-or-later 全文）、`CLAUDE.md`、`MD5SUMS.txt`、`windows\`、`linux\`、`shared\`、`source\`；构建 / 验收 / 校验 / 归档细节写在 `shared\维护手册.md`，README 只放摘要并链接过去。
+   - README 多语言：三份 README 内容同步改；每份标题下方有 `<!-- languages:start --> … <!-- languages:end -->` 语言栏（`<picture>` 深/浅色 SVG 徽章，当前语言指 `#datasim`、其余指对应文件）；`readme\` 下文档的相对链接要带 `../` 前缀且锚点按本语言标题。
+   - 发版后同步：三份 README 的「📦 下载」表与 GitHub Release 附件名 / MD5 一致（附件名只用 ASCII），`MD5SUMS.txt` 与 `shared\维护手册.md` 第七节一致。
 
 ## 交付前自检
 
@@ -41,17 +42,19 @@
 
 ```
 E:\Onedrive\AI Agentics\DataSim数据模拟器\
-├─ README.md                    项目主页（特性、下载、文档、致谢、许可；细节见 shared\维护手册.md）
+├─ README.md                    项目主页 · 简体中文（特性、下载、文档、致谢、许可；细节见 shared\维护手册.md）
+├─ readme\                      README.zh-TW.md（繁體中文）、README.en.md（English）
+├─ LICENSE                      AGPL-3.0-or-later 全文（两完整包内各带一份）
 ├─ CLAUDE.md                    本文档
 ├─ MD5SUMS.txt                  交付物统一校验清单（路径相对项目根）
 ├─ windows\                     Windows 桌面版相关（全部）
-│  ├─ dist\                     DataSim-<版本>-Windows-x64.zip（完整包：exe + 使用说明 + 变更说明 + tools\tongsuo\ + 包内 MD5SUMS.txt）+ 使用说明.html（散装）+ MD5SUMS.txt；不放运行数据与截图
+│  ├─ dist\                     DataSim-<版本>-Windows-x64.zip（完整包：exe + 使用说明 + 变更说明 + LICENSE + tools\tongsuo\ + 包内 MD5SUMS.txt）+ 使用说明.html（散装）+ MD5SUMS.txt；不放运行数据与截图
 │  ├─ docs\                     开发记录（过程记录）
 │  ├─ spec\                     01-功能规格 / 02-界面规格 / 03-配置文件格式 / 04-验收清单 / 04-Tongsuo编译
 │  └─ scripts\                  界面自动化脚本（shot.ps1 / probe.ps1 / make-icon.ps1 等）
 ├─ linux\                       Linux 无界面版相关（全部）
-│  ├─ dist\                     datasim-<版本>-linux-x86_64.tar.gz（完整包：datasim + install.sh + systemd + 使用说明 + README + 变更说明 + 包内 MD5SUMS.txt）+ 使用说明.html + README.md + MD5SUMS.txt
+│  ├─ dist\                     datasim-<版本>-linux-x86_64.tar.gz（完整包：datasim + install.sh + systemd + 使用说明 + README + 变更说明 + LICENSE + 包内 MD5SUMS.txt）+ 使用说明.html + README.md + MD5SUMS.txt
 │  └─ docs\                     README-linux.md / 使用说明-linux.html / Linux 设计文档
-├─ shared\                      两平台共用：变更说明-v*.html、UI设计风格.*、代码审计与影响报告、TLCP 互通记录、维护手册.md、images\（README 用图）
+├─ shared\                      两平台共用：变更说明-v*.html、UI设计风格.*、代码审计与影响报告、TLCP 互通记录、维护手册.md、images\（README 用图 + languages\ 语言徽章）
 └─ source\datasim-gpui\         与工程同步的源码（GUI 与 headless 共用；src\ + scripts\ + packaging\ + docs\）
 ```

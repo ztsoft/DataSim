@@ -19,6 +19,8 @@ cp "$ROOT/packaging/systemd/datasim.service" "$ROOT/packaging/systemd/datasim-us
 [ -f "$ROOT/docs/README-linux.md" ] && cp "$ROOT/docs/README-linux.md" "$STAGE/README.md"
 # 变更说明随包（shared/变更说明-v<版本>.html 同步一份在 docs/ 下，文件名带版本号）
 [ -f "$ROOT/docs/变更说明-v$VER.html" ] && cp "$ROOT/docs/变更说明-v$VER.html" "$STAGE/变更说明-v$VER.html"
+# AGPL-3.0-or-later：许可全文随包分发
+[ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" "$STAGE/LICENSE"
 # 归档目录同级的散装副本（方便直接双击/打开，不必解包）
 [ -f "$STAGE/使用说明.html" ] && cp "$STAGE/使用说明.html" "$OUT_DIR/使用说明.html"
 [ -f "$STAGE/README.md" ] && cp "$STAGE/README.md" "$OUT_DIR/README.md"
@@ -39,7 +41,7 @@ SH
 chmod 755 "$STAGE/install.sh"
 # 包内校验清单（不含自身；与 Windows 完整包内 MD5SUMS.txt 对称）
 ( cd "$STAGE" && : > MD5SUMS.txt
-  for f in datasim install.sh "变更说明-v$VER.html" 使用说明.html README.md systemd/datasim.service systemd/datasim-user.service; do
+  for f in datasim install.sh "变更说明-v$VER.html" LICENSE 使用说明.html README.md systemd/datasim.service systemd/datasim-user.service; do
     [ -f "$f" ] && md5sum "$f" >> MD5SUMS.txt
   done
   sed -i 's/ \*/  /' MD5SUMS.txt )

@@ -1,6 +1,7 @@
-053b04deb5199ae0b7eab2c97e05b7b1  windows/dist/DataSim-3.9.1-Windows-x64.zip
+baa48bf0a1a1e292f777885ec5a9d370  windows/dist/DataSim-3.9.1-Windows-x64.zip
 d2c6204520e266719c77f777aba7a2bb  windows/dist/使用说明.html
-3e8e846ea304a338560585dc5309890d  shared/变更说明-v3.9.1.html
-66112f0f5220040f779b2a4c6a7f868a  linux/dist/datasim-3.9.1-linux-x86_64.tar.gz
+95c05246f938cde749f25e44b395d443  shared/变更说明-v3.9.1.html
+eb1e647870add0502f8f010b19de32af  LICENSE
+d0c558975b7f10e9c35e0463beecb947  linux/dist/datasim-3.9.1-linux-x86_64.tar.gz
 9d7b0d4df4be5e18580d30ec0f98c3a7  linux/dist/使用说明.html
 63fc3d274b1dc83d4346d55d6eb2af9c  linux/dist/README.md

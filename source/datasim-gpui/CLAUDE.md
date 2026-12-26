@@ -16,7 +16,7 @@
 4. **`E:\Onedrive\AI Agentics\DataSim数据模拟器\`** —— 归档目录，**按系统分家**：
    Windows 相关进 `windows\`（`windows\dist\DataSim-<版本>-Windows-x64.zip` 完整包、`windows\dist\使用说明.html`、`windows\docs\` 开发记录、`windows\spec\`、`windows\scripts\`）；
    Linux 相关进 `linux\`（`linux\dist\`、`linux\docs\`）；共用文档进 `shared\`（变更说明、UI 设计风格、审计报告、`维护手册.md`、`images\`）；
-   改动过的 `.rs` 同步到 `source\datasim-gpui\`；根 `README.md`（项目主页：特性 / 下载 / 文档，细节在 `shared\维护手册.md`）与根 `MD5SUMS.txt` 涉及处同步。
+   改动过的 `.rs` 同步到 `source\datasim-gpui\`；根 `README.md`（项目主页：特性 / 下载 / 文档，细节在 `shared\维护手册.md`；另有 `readme\README.zh-TW.md`、`readme\README.en.md` 两篇译文）、`LICENSE`（AGPL-3.0-or-later）与根 `MD5SUMS.txt` 涉及处同步；`cargo` 打包会带上 `$ROOT/LICENSE` 与 `docs/变更说明-v<版本>.html`。
 
 ## 交付前自检
 
@@ -39,15 +39,17 @@
 
 ```
 E:\Onedrive\AI Agentics\DataSim数据模拟器\
-  windows\dist\        DataSim-<版本>-Windows-x64.zip（完整包：exe + 使用说明 + 变更说明 + tools\tongsuo\ + 包内 MD5SUMS.txt）+ 使用说明.html + MD5SUMS.txt
+  windows\dist\        DataSim-<版本>-Windows-x64.zip（完整包：exe + 使用说明 + 变更说明 + LICENSE + tools\tongsuo\ + 包内 MD5SUMS.txt）+ 使用说明.html + MD5SUMS.txt
   windows\docs\        开发记录（过程记录）
   windows\spec\        01-功能规格 / 02-界面规格 / 03-配置文件格式 / 04-验收清单 / 04-Tongsuo编译
   windows\scripts\     界面自动化脚本（shot.ps1 / make-icon.ps1 等）
-  linux\dist\          datasim-<版本>-linux-x86_64.tar.gz（完整包）+ 使用说明.html + README.md + MD5SUMS.txt
+  linux\dist\          datasim-<版本>-linux-x86_64.tar.gz（完整包：含 LICENSE 与变更说明）+ 使用说明.html + README.md + MD5SUMS.txt
   linux\docs\          README-linux.md / 使用说明-linux.html / Linux 设计文档
-  shared\              变更说明-v*.html / UI设计风格.* / 代码审计与影响报告 / TLCP 互通记录 / 维护手册.md / images\（README 用图）
-  source\datasim-gpui\src\   与工程同步的源码（GUI 与 headless 共用）
+  shared\              变更说明-v*.html / UI设计风格.* / 代码审计与影响报告 / TLCP 互通记录 / 维护手册.md / images\（README 用图 + languages\）
+  source\datasim-gpui\src\   与工程同步的源码（GUI 与 headless 共用）；仓库根另有 LICENSE（AGPL-3.0-or-later）
+  LICENSE              AGPL-3.0-or-later 全文
+  readme\              README.zh-TW.md / README.en.md（顶部带语言切换栏）
   MD5SUMS.txt          交付物统一校验清单（路径相对项目根）
-  README.md            项目主页（仿开源项目写法：徽章 / 特性 / 下载 / 文档 / 致谢 / 许可）
+  README.md            项目主页 · 简体中文（仿开源项目写法：徽章 / 特性 / 下载 / 文档 / 致谢 / 许可）
   CLAUDE.md            本文档
 ```

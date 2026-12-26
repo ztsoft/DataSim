@@ -6,10 +6,18 @@
 
 **网络安全数据模拟发送工具：Syslog · SNMP · Kafka · 证书管理**
 
+<!-- languages:start -->
+<p align="center">
+  <a href="#datasim"><picture><source media="(prefers-color-scheme: dark)" srcset="shared/images/languages/zh-CN-active-dark.svg"><img src="shared/images/languages/zh-CN-active-light.svg" alt="简体中文" height="32"></picture></a>
+  <a href="readme/README.zh-TW.md"><picture><source media="(prefers-color-scheme: dark)" srcset="shared/images/languages/zh-TW-inactive-dark.svg"><img src="shared/images/languages/zh-TW-inactive-light.svg" alt="繁體中文" height="32"></picture></a>
+  <a href="readme/README.en.md"><picture><source media="(prefers-color-scheme: dark)" srcset="shared/images/languages/en-inactive-dark.svg"><img src="shared/images/languages/en-inactive-light.svg" alt="English" height="32"></picture></a>
+</p>
+<!-- languages:end -->
+
 [![最新版本](https://img.shields.io/github/v/release/ztsoft/DataSim?sort=semver&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=2f80ed)](https://github.com/ztsoft/DataSim/releases)
 [![下载量](https://img.shields.io/github/downloads/ztsoft/DataSim/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&color=2ea44f)](https://github.com/ztsoft/DataSim/releases)
 [![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%20%2F%2011%20x64%20%C2%B7%20Linux%20x86__64-0078D4)](#-系统要求)
-[![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-The%20Unlicense-007ec6)](LICENSE)
+[![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0--or--later-A42E2B?logo=gnu&logoColor=white)](LICENSE)
 
 [特性](#-特性) · [下载](#-下载) · [文档](#-文档) · [从源码构建](#-从源码构建) · [致谢](#-致谢) · [许可证](#-许可证)
 
@@ -81,9 +89,9 @@ DataSim 用 Rust 编写，面向安全运营与设备对接测试：在一台机
 
 | 附件 | 内容 | 大小 | MD5 |
 | --- | --- | --- | --- |
-| `DataSim-3.9.1-Windows-x64.zip` | Windows 完整包：`datasim-gpui.exe`、`使用说明.html`、`变更说明-v3.9.1.html`、`tools\tongsuo\`（铜锁 8.5.0）、`MD5SUMS.txt` | 11,429,078 B | `053b04deb5199ae0b7eab2c97e05b7b1` |
-| `datasim-3.9.1-linux-x86_64.tar.gz` | Linux 完整包：`datasim`、`install.sh`、`systemd/`、`使用说明.html`、`README.md`、`变更说明-v3.9.1.html`、`MD5SUMS.txt` | 2,425,883 B | `66112f0f5220040f779b2a4c6a7f868a` |
-| `DataSim-3.9.1-ReleaseNotes.html` | 变更说明网页版（与包内同名文件一致） | 7,798 B | `3e8e846ea304a338560585dc5309890d` |
+| `DataSim-3.9.1-Windows-x64.zip` | Windows 完整包：`datasim-gpui.exe`、`使用说明.html`、`变更说明-v3.9.1.html`、`LICENSE`、`tools\tongsuo\`（铜锁 8.5.0）、`MD5SUMS.txt` | 11,441,082 B | `baa48bf0a1a1e292f777885ec5a9d370` |
+| `datasim-3.9.1-linux-x86_64.tar.gz` | Linux 完整包：`datasim`、`install.sh`、`systemd/`、`使用说明.html`、`README.md`、`变更说明-v3.9.1.html`、`LICENSE`、`MD5SUMS.txt` | 2,439,122 B | `d0c558975b7f10e9c35e0463beecb947` |
+| `DataSim-3.9.1-ReleaseNotes.html` | 变更说明网页版（与包内同名文件一致） | 7,962 B | `95c05246f938cde749f25e44b395d443` |
 | `MD5SUMS.txt` | 上述附件的校验清单 | — | — |
 
 - **Windows**：解压 `DataSim-3.9.1-Windows-x64.zip` 后双击 `datasim-gpui.exe` 即可（便携版，不写注册表、不装服务）；首次运行在同级创建 `data\` 与 `logs\`。包内已含随包铜锁 8.5.0（`tools\tongsuo\`，与 exe 保持相对位置即被优先选用，用于国密 SM2 与后量子 ML-DSA / SLH-DSA 证书生成；也可在证书页手动指定其他 OpenSSL 3.x / Tongsuo 引擎）。
@@ -159,7 +167,7 @@ DataSim 构建于以下开源项目之上，谨致谢忱：
 
 ## 📄 许可证
 
-DataSim 以 [The Unlicense](LICENSE) 发布（公有领域，可自由使用、修改与分发）。
+DataSim 是自由软件，依据 [GNU Affero General Public License](LICENSE) 第 3 版或任何更高版本（`AGPL-3.0-or-later`）发布。修改后若通过网络向他人提供服务，须以相同许可公开对应源码。
 
 <div align="center">
 <br>

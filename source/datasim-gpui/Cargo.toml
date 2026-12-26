@@ -3,6 +3,7 @@ name = "datasim-gpui"
 version = "3.9.1"
 edition = "2021"
 description = "网络安全数据模拟发送工具（GPUI 界面版 / Linux 无头版）- Syslog / SNMP / Kafka"
+license = "AGPL-3.0-or-later"
 
 [lib]
 name = "datasim_gpui"
