@@ -24,7 +24,7 @@ jobs:
     name: Linux 无界面版（构建 + selftest + 单测）
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 安装系统依赖（OpenSSL 头文件 / pkg-config）
         run: |
@@ -61,7 +61,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 安装 MSYS2 MinGW-w64 工具链（gcc / binutils / windres）
         uses: msys2/setup-msys2@v2

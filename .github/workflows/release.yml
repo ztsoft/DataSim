@@ -20,7 +20,7 @@ jobs:
     name: Linux 完整包
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 安装系统依赖（OpenSSL 头文件 / pkg-config）
         run: |
@@ -46,7 +46,7 @@ jobs:
       - name: 打包 Linux 完整包（tar.gz + 包内 MD5SUMS.txt）
         run: DATASIM_OUT_DIR="$RUNNER_TEMP/dist" bash source/datasim-gpui/scripts/package-linux.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-package
           path: ${{ runner.temp }}/dist/datasim-*-linux-x86_64.tar.gz
@@ -59,7 +59,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 安装 MSYS2 MinGW-w64 工具链（gcc / binutils / windres）
         uses: msys2/setup-msys2@v2
@@ -105,7 +105,7 @@ jobs:
             --exe "source/datasim-gpui/target/x86_64-pc-windows-gnu/release/datasim-gpui.exe" \
             --out "$RUNNER_TEMP/dist/DataSim-${{ steps.ver.outputs.ver }}-Windows-x64.zip"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-package
           path: ${{ runner.temp }}/dist/DataSim-*-Windows-x64.zip
@@ -117,14 +117,14 @@ jobs:
     needs: [linux-package, windows-package]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: linux-package
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: windows-package
           path: dist
@@ -148,7 +148,7 @@ jobs:
           cat dist/MD5SUMS.txt
 
       - name: 创建 Release 并上传附件（v${{ steps.meta.outputs.ver }}）
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: DataSim ${{ steps.meta.outputs.ver }} —— Windows 桌面版 + Linux 无界面版
