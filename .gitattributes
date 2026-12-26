@@ -8,6 +8,7 @@
 *.ico binary
 *.png binary
 *.tar.gz binary
+*.zip binary
 *.bin binary
 *.p12 binary
 *.gz binary

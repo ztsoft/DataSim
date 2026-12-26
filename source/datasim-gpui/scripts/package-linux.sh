@@ -17,6 +17,8 @@ chmod 755 "$STAGE/datasim"
 cp "$ROOT/packaging/systemd/datasim.service" "$ROOT/packaging/systemd/datasim-user.service" "$STAGE/systemd/"
 [ -f "$ROOT/docs/使用说明-linux.html" ] && cp "$ROOT/docs/使用说明-linux.html" "$STAGE/使用说明.html"
 [ -f "$ROOT/docs/README-linux.md" ] && cp "$ROOT/docs/README-linux.md" "$STAGE/README.md"
+# 变更说明随包（shared/变更说明-v<版本>.html 同步一份在 docs/ 下，文件名带版本号）
+[ -f "$ROOT/docs/变更说明-v$VER.html" ] && cp "$ROOT/docs/变更说明-v$VER.html" "$STAGE/变更说明-v$VER.html"
 # 归档目录同级的散装副本（方便直接双击/打开，不必解包）
 [ -f "$STAGE/使用说明.html" ] && cp "$STAGE/使用说明.html" "$OUT_DIR/使用说明.html"
 [ -f "$STAGE/README.md" ] && cp "$STAGE/README.md" "$OUT_DIR/README.md"
@@ -35,6 +37,12 @@ if [ -f systemd/datasim.service ]; then
 fi
 SH
 chmod 755 "$STAGE/install.sh"
+# 包内校验清单（不含自身；与 Windows 完整包内 MD5SUMS.txt 对称）
+( cd "$STAGE" && : > MD5SUMS.txt
+  for f in datasim install.sh "变更说明-v$VER.html" 使用说明.html README.md systemd/datasim.service systemd/datasim-user.service; do
+    [ -f "$f" ] && md5sum "$f" >> MD5SUMS.txt
+  done
+  sed -i 's/ \*/  /' MD5SUMS.txt )
 cd "$OUT_DIR"
 tar czf "datasim-$VER-linux-x86_64.tar.gz" "datasim-$VER-linux-x86_64"
 # 统一校验清单：tar 包 + 同级散装文档（与归档目录约定一致，GNU md5sum 两空格格式）

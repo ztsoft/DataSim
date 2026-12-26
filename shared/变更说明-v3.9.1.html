@@ -59,19 +59,22 @@ table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}th,td{bo
 <li><b>命令行</b> <code>datasim &lt;子命令&gt;</code>：Syslog / Kafka / SNMP（Agent、Trap、查询）/ 证书 / OID / KEM / 算法探测 / 配置 / 日志 / 监控 全套操作，与 AI 工具共用同一套校验与审计。</li>
 <li><b>AI 助手（MCP）</b> <code>datasim mcp</code>：与 Windows 版同名同参数的 37 个工具，另加 2 个只读监控工具；自动连接本机常驻服务。</li>
 <li><b>持续监控</b>（新增）：CPU（总/分核/负载）、内存与交换、磁盘容量与 IO、网卡速率与错包丢包、DataSim 自身占用；每秒采样，历史 CSV 存 7 天，超阈值自动告警；命令行、接口与 AI 工具均可查询。</li>
-<li><b>部署</b>：附 systemd 服务单元与一键安装脚本；详细步骤、REST 接口、mTLS/TLCP 配置与故障排查见 <code>linux\dist\使用说明.html</code> 与 <code>linux\dist\README.md</code>。</li>
+<li><b>部署</b>：附 systemd 服务单元与一键安装脚本；详细步骤、REST 接口、mTLS/TLCP 配置与故障排查见 Linux 完整包内的 <code>使用说明.html</code> 与 <code>README.md</code>。</li>
 </ul>
 </div>
 
 <div class="card">
-<h2>五、交付物与校验</h2>
+<h2>五、交付包与校验</h2>
+<p>两种形态各打一个完整包（均内含本变更说明）：Windows 为 <code>DataSim-3.9.1-Windows-x64.zip</code>，Linux 为 <code>datasim-3.9.1-linux-x86_64.tar.gz</code>。压缩包本身的 MD5 见 GitHub Release 页面与仓库根 <code>MD5SUMS.txt</code>；包内主要文件如下。</p>
 <table>
-<tr><th>文件</th><th>大小</th><th>MD5</th></tr>
-<tr><td><code>windows\dist\datasim-gpui.exe</code>（Windows 桌面版）</td><td>17,084,928 B</td><td><code>e0c19e7db632f52cd12d479170c37178</code></td></tr>
-<tr><td><code>linux\dist\datasim-3.9.1-linux-x86_64.tar.gz</code></td><td>2,422,651 B</td><td><code>6fe1ad79231c8ef606f5746402b8bf08</code></td></tr>
-<tr><td>↳ 包内 <code>datasim</code>（Linux 二进制）</td><td>5,103,448 B</td><td><code>c1a448739deb814d0cbd684cc35857d9</code></td></tr>
-<tr><td><code>linux\dist\使用说明.html</code></td><td>18,780 B</td><td><code>9d7b0d4df4be5e18580d30ec0f98c3a7</code></td></tr>
+<tr><th>包内文件</th><th>所在包</th><th>大小</th><th>MD5</th></tr>
+<tr><td><code>datasim-gpui.exe</code>（Windows 桌面版）</td><td>Windows 完整包</td><td>17,084,928 B</td><td><code>e0c19e7db632f52cd12d479170c37178</code></td></tr>
+<tr><td><code>使用说明.html</code>（Windows 用户说明书）</td><td>Windows 完整包</td><td>17,776 B</td><td><code>d2c6204520e266719c77f777aba7a2bb</code></td></tr>
+<tr><td><code>tools\tongsuo\</code>（铜锁 8.5.0：openssl.exe、tongsuo.exe、libssl / libcrypto 等）</td><td>Windows 完整包</td><td>11 MB</td><td>见包内 <code>MD5SUMS.txt</code></td></tr>
+<tr><td><code>datasim</code>（Linux 可执行文件）</td><td>Linux 完整包</td><td>5,103,448 B</td><td><code>c1a448739deb814d0cbd684cc35857d9</code></td></tr>
+<tr><td><code>使用说明.html</code>（Linux 图文说明书）</td><td>Linux 完整包</td><td>18,780 B</td><td><code>9d7b0d4df4be5e18580d30ec0f98c3a7</code></td></tr>
+<tr><td><code>README.md</code>（Linux 使用与部署手册）</td><td>Linux 完整包</td><td>18,506 B</td><td><code>63fc3d274b1dc83d4346d55d6eb2af9c</code></td></tr>
 </table>
-<p class="muted">升级提示：Windows 版直接覆盖 <code>datasim-gpui.exe</code>，配置与证书库原样可用；如曾使用较旧版本保存的口令字段在极少数情况下不可解密，程序会明确提示重新填写。Linux 版请按 <code>使用说明.html</code> 安装（需系统自带 <code>libssl.so.3</code>）。</p>
+<p class="muted">升级提示：Windows 版解压完整包后直接覆盖 <code>datasim-gpui.exe</code>（<code>tools\tongsuo\</code> 与 exe 保持相对位置即可优先使用铜锁引擎），配置与证书库原样可用；如曾使用较旧版本保存的口令字段在极少数情况下不可解密，程序会明确提示重新填写。Linux 版解压后 <code>sudo bash install.sh</code> 安装（需系统自带 <code>libssl.so.3</code>）。</p>
 </div>
 </div></body></html>

@@ -14,8 +14,8 @@
 3. **`Cargo.toml` 的 `version`** —— 每次对外交付必须提升。
 
 4. **`E:\Onedrive\AI Agentics\DataSim数据模拟器\`** —— 归档目录，**按系统分家，别混放**：
-   - Windows 相关只进 `windows\`：`windows\dist\datasim-gpui.exe`、`windows\dist\使用说明.html`、`windows\docs\`（开发记录，过程资料不要放进 `dist\`）、`windows\spec\`、`windows\scripts\`；改动过的 `.rs` 同步到 `source\datasim-gpui\`。
-   - Linux 相关只进 `linux\`：`linux\dist\`（tar 包、`使用说明.html`、`README.md`、`MD5SUMS.txt`）、`linux\docs\`（`README-linux.md`、`使用说明-linux.html`、设计文档）。
+   - Windows 相关只进 `windows\`：`windows\dist\DataSim-<版本>-Windows-x64.zip`（Windows 完整包：exe + 使用说明 + 变更说明 + `tools\tongsuo\` + 包内 `MD5SUMS.txt`）、`windows\dist\使用说明.html`（散装）、`windows\docs\`（开发记录，过程资料不要放进 `dist\`）、`windows\spec\`、`windows\scripts\`；改动过的 `.rs` 同步到 `source\datasim-gpui\`。
+   - Linux 相关只进 `linux\`：`linux\dist\`（tar 完整包、散装 `使用说明.html` / `README.md`、`MD5SUMS.txt`）、`linux\docs\`（`README-linux.md`、`使用说明-linux.html`、设计文档）；`source\datasim-gpui\docs\` 同步一份 `变更说明-v*.html` 供打包脚本入包。
    - 两平台共用文档放 `shared\`：`变更说明-v*.html`、`UI设计风格.*`、代码审计 / 影响报告、`维护手册.md`、`images\`（README 用图：logo 与 5 张界面截图）等。
    - 项目根只留 `README.md`（项目主页，仿开源项目写法：徽章 / 特性 / 下载 / 文档 / 致谢 / 许可）、`CLAUDE.md`、`MD5SUMS.txt`、`windows\`、`linux\`、`shared\`、`source\`；构建 / 验收 / 校验 / 归档细节写在 `shared\维护手册.md`，README 只放摘要并链接过去。
    - 发版后同步：根 README 的「📦 下载」表与 GitHub Release 附件名 / MD5 一致（附件名只用 ASCII），`MD5SUMS.txt` 与 `shared\维护手册.md` 第七节一致。
@@ -45,12 +45,12 @@ E:\Onedrive\AI Agentics\DataSim数据模拟器\
 ├─ CLAUDE.md                    本文档
 ├─ MD5SUMS.txt                  交付物统一校验清单（路径相对项目根）
 ├─ windows\                     Windows 桌面版相关（全部）
-│  ├─ dist\                     datasim-gpui.exe + 使用说明.html + tools\tongsuo\ + data\（运行数据）；运行时日志在 exe 同级 logs\；不放截图
+│  ├─ dist\                     DataSim-<版本>-Windows-x64.zip（完整包：exe + 使用说明 + 变更说明 + tools\tongsuo\ + 包内 MD5SUMS.txt）+ 使用说明.html（散装）+ MD5SUMS.txt；不放运行数据与截图
 │  ├─ docs\                     开发记录（过程记录）
 │  ├─ spec\                     01-功能规格 / 02-界面规格 / 03-配置文件格式 / 04-验收清单 / 04-Tongsuo编译
 │  └─ scripts\                  界面自动化脚本（shot.ps1 / probe.ps1 / make-icon.ps1 等）
 ├─ linux\                       Linux 无界面版相关（全部）
-│  ├─ dist\                     datasim-3.9.1-linux-x86_64.tar.gz + 使用说明.html + README.md + MD5SUMS.txt
+│  ├─ dist\                     datasim-<版本>-linux-x86_64.tar.gz（完整包：datasim + install.sh + systemd + 使用说明 + README + 变更说明 + 包内 MD5SUMS.txt）+ 使用说明.html + README.md + MD5SUMS.txt
 │  └─ docs\                     README-linux.md / 使用说明-linux.html / Linux 设计文档
 ├─ shared\                      两平台共用：变更说明-v*.html、UI设计风格.*、代码审计与影响报告、TLCP 互通记录、维护手册.md、images\（README 用图）
 └─ source\datasim-gpui\         与工程同步的源码（GUI 与 headless 共用；src\ + scripts\ + packaging\ + docs\）

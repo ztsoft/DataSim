@@ -15,7 +15,10 @@
 
 </div>
 
-<img src="shared/images/syslog.png" alt="DataSim 的 Syslog 发送页：传输协议 UDP / TCP / TLS / TLCP、发送控制、报文模板与顶部实时指标">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="shared/images/syslog.png">
+  <img src="shared/images/syslog-light.png" alt="DataSim 的 Syslog 发送页：传输协议 UDP / TCP / TLS / TLCP、发送控制、报文模板与顶部实时指标">
+</picture>
 
 <br>
 
@@ -42,18 +45,26 @@ DataSim 用 Rust 编写，面向安全运营与设备对接测试：在一台机
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="shared/images/probe.png" width="440" alt="算法探测页：对 HTTPS / TLS / TLCP / SSH 目标探测加密套件、证书链与后量子能力"><br><b>算法探测</b>：对 HTTPS / TLS / TLCP / SSH 目标逐项探测加密套件、证书链与后量子能力（ML-KEM / ML-DSA 等），按密评与等保 2.0 口径给出判定。</td>
-<td width="50%" valign="top"><img src="shared/images/kafka.png" width="440" alt="Kafka 生产页：集群连接、消息模板、数据来源与发送控制"><br><b>Kafka 生产与订阅</b>：按速率生产文本或 Avro（Confluent 线格式）消息，支持 SASL 认证、压缩与批量；订阅页从最早 / 最新 / 指定位点拉取消息并解码展示。</td>
+<td width="50%" valign="top"><img src="shared/images/kafka.png" width="440" alt="Kafka 生产页：集群连接、消息模板、数据来源与发送控制"><br><b>Kafka 生产</b>：按速率生产文本或 Avro（Confluent 线格式）消息，支持 SASL 认证、压缩与批量；实时指标显示已生产、速率、失败、流量与运行时长。</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="shared/images/agent.png" width="440" alt="SNMP Agent 页：监听地址与版本、OID 数据表与随机 OID 批量生成"><br><b>SNMP Agent</b>：v1 / v2c / v3（USM）应答 GET / GETNEXT / WALK；OID 数据表支持 8 种值类型、随机值生成与标准 MIB 预设，可按前缀批量生成随机 OID，支持导入 / 导出 JSON。</td>
+<td width="50%" valign="top"><img src="shared/images/snmpget.png" width="440" alt="SNMP 查询页：目标地址、GET / GETNEXT / WALK 操作、OID 列表与查询结果表"><br><b>SNMP 查询</b>：对设备发起 GET / GETNEXT / WALK，支持 v1 / v2c / v3（先做引擎发现）、超时重试与 WALK 行数上限；结果表可复制、导出 CSV，内置 6 个常用 OID 快捷按钮。</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="shared/images/trap.png" width="440" alt="SNMP Trap 页：发送目标、Trap 预设与周期、附加 Varbind 表"><br><b>SNMP Trap</b>：周期发送 Trap / Inform（可设间隔与条数，Inform 等待应答），内置 6 种标准 Trap 预设并支持附加 Varbind；v2c 自动附加 sysUpTime 与 snmpTrapOID。</td>
+<td width="50%" valign="top"><img src="shared/images/consume.png" width="440" alt="Kafka 订阅页：起始位点、条数上限、Avro Schema 与消息列表"><br><b>Kafka 订阅</b>：从最早 / 最新 / 指定 offset 拉取，支持关键字过滤、自动编码探测与 Avro（Confluent 头）解码；只读消费，不回写位点。</td>
 </tr>
 <tr>
 <td colspan="2" valign="top"><img src="shared/images/ai.png" width="806" alt="AI 访问页：允许 AI 客户端通过 MCP 查询状态并操作 DataSim，列出 37 个可用工具"><br><b>AI 访问（MCP）</b>：本机 AI 客户端（WorkBuddy、Codex 等）通过 MCP 查询状态、修改配置、启停任务、生成证书、导出结果等，调用逐条记录并脱敏；默认开启，可在界面随时关闭。</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="shared/images/help.png" width="440" alt="使用说明页：概述、模板变量与各功能要点速查卡片"><br><b>使用说明</b>：界面内速查功能地图——模板变量全集，Syslog / SNMP / 算法探测 / Kafka / 证书 / 引擎各卡片要点。</td>
+<td width="50%" valign="top"><img src="shared/images/changelog.png" width="440" alt="更新记录页：按版本倒序展示历次更新要点"><br><b>更新记录</b>：按版本倒序展示历次更新（当前版本打「当前」标），内容与仓库 <code>source/datasim-gpui/src/changelog.rs</code> 同源。</td>
+</tr>
 </table>
 
 <table>
-<tr>
-<td width="50%" valign="top"><b>SNMP Agent</b><br>v1 / v2c / v3（USM）应答 GET / GETNEXT / WALK；OID 数据表支持 8 种值类型、随机值生成、标准 MIB 预设与随机 OID 生成器。</td>
-<td width="50%" valign="top"><b>SNMP 查询与 Trap</b><br>查询支持 GET / GETNEXT / WALK、超时重试与导出 CSV；Trap 周期发送 Trap / Inform（可附加 Varbind），提供 6 种标准 Trap 预设。</td>
-</tr>
 <tr>
 <td width="50%" valign="top"><b>运行日志与 AI 访问日志</b><br>运行日志实时落盘，支持级别过滤、搜索与导出 CSV；AI 访问记录单独成区（时间 / 客户端 / 调用端 IP / 工具 / 结果 / 耗时），口令类参数已打码。</td>
 <td width="50%" valign="top"><b>凭据保护</b><br>口令、SNMP 团体名与认证口令加密保存（Windows 仅当前用户可解；Linux 为密钥文件 + AES-256-GCM），界面列表、运行日志与 AI 结果均不再原样显示。</td>
@@ -66,21 +77,18 @@ DataSim 用 Rust 编写，面向安全运营与设备对接测试：在一台机
 
 ## 📦 下载
 
-最新版本见 [GitHub Releases](https://github.com/ztsoft/DataSim/releases/latest)（当前 `v3.9.1`）。
+最新版本见 [GitHub Releases](https://github.com/ztsoft/DataSim/releases/latest)（当前 `v3.9.1`）。两种形态各打一个完整包，解压即用。
 
-| 附件 | 平台 / 用途 | 大小 | MD5 |
+| 附件 | 内容 | 大小 | MD5 |
 | --- | --- | --- | --- |
-| `datasim-gpui.exe` | Windows 桌面版 | 17,084,928 B | `e0c19e7db632f52cd12d479170c37178` |
-| `datasim-3.9.1-linux-x86_64.tar.gz` | Linux 无界面版（内含 `datasim`、`install.sh`、`systemd/`、使用说明、README） | 2,422,651 B | `6fe1ad79231c8ef606f5746402b8bf08` |
-| ↳ 包内 `datasim` | Linux 可执行文件 | 5,103,448 B | `c1a448739deb814d0cbd684cc35857d9` |
-| `DataSim-3.9.1-Windows-Manual.html` | Windows 用户说明书 | 17,776 B | `d2c6204520e266719c77f777aba7a2bb` |
-| `DataSim-3.9.1-Linux-Manual.html` | Linux 图文说明书 | 18,780 B | `9d7b0d4df4be5e18580d30ec0f98c3a7` |
-| `DataSim-3.9.1-Linux-README.md` | Linux 使用与部署手册 | 18,506 B | `63fc3d274b1dc83d4346d55d6eb2af9c` |
-| `DataSim-3.9.1-ReleaseNotes.html` | 变更说明网页版 | 6,889 B | `7371a6de347ad863f2a3ca2fcb8bafb6` |
+| `DataSim-3.9.1-Windows-x64.zip` | Windows 完整包：`datasim-gpui.exe`、`使用说明.html`、`变更说明-v3.9.1.html`、`tools\tongsuo\`（铜锁 8.5.0）、`MD5SUMS.txt` | 11,429,078 B | `053b04deb5199ae0b7eab2c97e05b7b1` |
+| `datasim-3.9.1-linux-x86_64.tar.gz` | Linux 完整包：`datasim`、`install.sh`、`systemd/`、`使用说明.html`、`README.md`、`变更说明-v3.9.1.html`、`MD5SUMS.txt` | 2,425,883 B | `66112f0f5220040f779b2a4c6a7f868a` |
+| `DataSim-3.9.1-ReleaseNotes.html` | 变更说明网页版（与包内同名文件一致） | 7,798 B | `3e8e846ea304a338560585dc5309890d` |
+| `MD5SUMS.txt` | 上述附件的校验清单 | — | — |
 
-- **Windows**：下载 `datasim-gpui.exe` 双击即可（便携版，不写注册表、不装服务）；首次运行在同级创建 `data\` 与 `logs\`。国密 / 后量子证书生成需 OpenSSL 3.5+ 或铜锁 8.5+；随包的铜锁 8.5.0 位于仓库 `windows\dist\tools\tongsuo\`，与 exe 保持 `tools\tongsuo\` 的相对位置即会被优先选用（也可在证书页手动指定引擎路径）。
+- **Windows**：解压 `DataSim-3.9.1-Windows-x64.zip` 后双击 `datasim-gpui.exe` 即可（便携版，不写注册表、不装服务）；首次运行在同级创建 `data\` 与 `logs\`。包内已含随包铜锁 8.5.0（`tools\tongsuo\`，与 exe 保持相对位置即被优先选用，用于国密 SM2 与后量子 ML-DSA / SLH-DSA 证书生成；也可在证书页手动指定其他 OpenSSL 3.x / Tongsuo 引擎）。
 - **Linux**：解压后 `sudo bash install.sh`（安装 `datasim`、创建 `datasim` 用户与 systemd 单元），或 `./datasim --home /tmp/ds daemon --detach` 临时运行。
-- **校验**：`md5sum <文件>`（Linux / Git Bash）或 `certutil -hashfile <文件> MD5`（Windows cmd）；仓库根 `MD5SUMS.txt` 列出交付物与校验值。
+- **校验**：两个完整包内各带一份 `MD5SUMS.txt`；下载后可用 `md5sum -c MD5SUMS.txt`（Linux / Git Bash）或 `certutil -hashfile <文件> MD5`（Windows cmd）与上表核对；仓库根 `MD5SUMS.txt` 同样列出上述附件与校验值。
 
 ## 🔒 数据与隐私
 
