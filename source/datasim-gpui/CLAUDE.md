@@ -15,8 +15,8 @@
 
 4. **`E:\Onedrive\AI Agentics\DataSim数据模拟器\`** —— 归档目录，**按系统分家**：
    Windows 相关进 `windows\`（`windows\dist\datasim-gpui.exe`、`windows\docs\` 开发记录、`windows\spec\`、`windows\scripts\`）；
-   Linux 相关进 `linux\`（`linux\dist\`、`linux\docs\`）；共用文档进 `shared\`（变更说明、UI 设计风格、审计报告）；
-   改动过的 `.rs` 同步到 `source\datasim-gpui\`；README 与根 `MD5SUMS.txt` 涉及处同步。
+   Linux 相关进 `linux\`（`linux\dist\`、`linux\docs\`）；共用文档进 `shared\`（变更说明、UI 设计风格、审计报告、`维护手册.md`、`images\`）；
+   改动过的 `.rs` 同步到 `source\datasim-gpui\`；根 `README.md`（项目主页：特性 / 下载 / 文档，细节在 `shared\维护手册.md`）与根 `MD5SUMS.txt` 涉及处同步。
 
 ## 交付前自检
 
@@ -45,8 +45,9 @@ E:\Onedrive\AI Agentics\DataSim数据模拟器\
   windows\scripts\     界面自动化脚本（shot.ps1 / make-icon.ps1 等）
   linux\dist\          datasim-3.9.1-linux-x86_64.tar.gz + 使用说明.html + README.md + MD5SUMS.txt
   linux\docs\          README-linux.md / 使用说明-linux.html / Linux 设计文档
-  shared\              变更说明-v*.html / UI设计风格.* / 代码审计与影响报告 / TLCP 互通记录
+  shared\              变更说明-v*.html / UI设计风格.* / 代码审计与影响报告 / TLCP 互通记录 / 维护手册.md / images\（README 用图）
   source\datasim-gpui\src\   与工程同步的源码（GUI 与 headless 共用）
   MD5SUMS.txt          交付物统一校验清单（路径相对项目根）
-  README.md / CLAUDE.md
+  README.md            项目主页（仿开源项目写法：徽章 / 特性 / 下载 / 文档 / 致谢 / 许可）
+  CLAUDE.md            本文档
 ```
