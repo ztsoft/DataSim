@@ -48,6 +48,13 @@ def require(path: str, what: str) -> str:
 
 
 def main() -> int:
+    # Windows 控制台 / CI 的默认编码可能不是 UTF-8（如 cp1252）：不可编码字符替换输出，避免打印中文文件名时崩溃
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except Exception:
+            pass
+
     ap = argparse.ArgumentParser(description="打包 DataSim Windows 完整 zip")
     ap.add_argument("--version", default=None, help="版本号（默认读 source/datasim-gpui/Cargo.toml）")
     ap.add_argument("--exe", default=None, help="datasim-gpui.exe 路径（默认 target 下的 release 产物）")

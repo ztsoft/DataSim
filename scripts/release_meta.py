@@ -131,6 +131,12 @@ def build_body(ver: str, dist: str, notes_path: str | None, specs) -> str:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except Exception:
+            pass
+
     ap = argparse.ArgumentParser(description="生成 Release 附件 MD5SUMS.txt 与正文 Markdown")
     ap.add_argument("--dist", required=True, help="附件所在目录")
     ap.add_argument("--version", required=True, help="版本号，如 3.9.1")

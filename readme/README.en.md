@@ -18,6 +18,7 @@
 [![Downloads](https://img.shields.io/github/downloads/ztsoft/DataSim/total?label=downloads&color=2ea44f)](https://github.com/ztsoft/DataSim/releases)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20x64%20%C2%B7%20Linux%20x86__64-0078D4)](#-system-requirements)
 [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-A42E2B?logo=gnu&logoColor=white)](../LICENSE)
+[![CI](https://github.com/ztsoft/DataSim/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ztsoft/DataSim/actions/workflows/ci.yml)
 
 [Features](#-features) · [Download](#-download) · [Documentation](#-documentation) · [Building from Source](#-building-from-source) · [Acknowledgements](#-acknowledgements) · [License](#-license)
 

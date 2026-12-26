@@ -18,6 +18,7 @@
 [![下载量](https://img.shields.io/github/downloads/ztsoft/DataSim/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&color=2ea44f)](https://github.com/ztsoft/DataSim/releases)
 [![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%20%2F%2011%20x64%20%C2%B7%20Linux%20x86__64-0078D4)](#-系统要求)
 [![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0--or--later-A42E2B?logo=gnu&logoColor=white)](LICENSE)
+[![CI](https://github.com/ztsoft/DataSim/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ztsoft/DataSim/actions/workflows/ci.yml)
 
 [特性](#-特性) · [下载](#-下载) · [文档](#-文档) · [从源码构建](#-从源码构建) · [致谢](#-致谢) · [许可证](#-许可证)
 
