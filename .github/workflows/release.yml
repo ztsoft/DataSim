@@ -1,0 +1,161 @@
+name: Release
+
+# 推送 v* 标签时：两平台构建 → 打完整包 → 创建 GitHub Release 并上传 4 个附件
+# （DataSim-<版本>-Windows-x64.zip、datasim-<版本>-linux-x86_64.tar.gz、
+#   DataSim-<版本>-ReleaseNotes.html、MD5SUMS.txt）。
+# workflow_dispatch 可手动演练：只构建并打包为 Actions artifact，不创建 Release。
+# 发版前须先把 Cargo.toml 的 version、shared/变更说明-v<版本>.html 等内容改好提交，
+# 并让标签名 v<版本> 与 Cargo.toml 版本一致（publish 步骤会校验）。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux-package:
+    name: Linux 完整包
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装系统依赖（OpenSSL 头文件 / pkg-config）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
+
+      - name: 安装 Rust stable 工具链（linux-gnu）
+        run: rustup toolchain install stable-x86_64-unknown-linux-gnu --profile minimal
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source/datasim-gpui -> target
+          key: linux-release
+
+      - name: 构建 datasim（crates 走 crates.io 官方源）
+        run: DATASIM_CRATES_MIRROR=off bash source/datasim-gpui/scripts/build-linux.sh --locked
+
+      - name: 自测 selftest
+        run: |
+          source/datasim-gpui/target/x86_64-unknown-linux-gnu/release/datasim \
+            --home "$RUNNER_TEMP/ds-ci" selftest
+
+      - name: 打包 Linux 完整包（tar.gz + 包内 MD5SUMS.txt）
+        run: DATASIM_OUT_DIR="$RUNNER_TEMP/dist" bash source/datasim-gpui/scripts/package-linux.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-package
+          path: ${{ runner.temp }}/dist/datasim-*-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  windows-package:
+    name: Windows 完整包
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 MSYS2 MinGW-w64 工具链（gcc / binutils / windres）
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-binutils
+
+      - name: 安装 Rust stable 工具链（windows-gnu）
+        run: rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source/datasim-gpui -> target
+          key: windows-release
+
+      - name: 版本号（取 Cargo.toml）
+        id: ver
+        run: |
+          VER=$(grep -m1 '^version' source/datasim-gpui/Cargo.toml | sed 's/.*"\(.*\)"/\1/')
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "版本号 = $VER"
+
+      - name: 构建 Windows 桌面版
+        run: |
+          # 从仓库外目录调用，避开仓库内 .cargo/config.toml 与 rust-toolchain.toml 的本机路径
+          cd "$GITHUB_WORKSPACE/.."
+          export RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(cygpath -m "$(command -v x86_64-w64-mingw32-gcc)")"
+          export WINDRES="$(cygpath -w "$(command -v windres)")"
+          echo "linker=$CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER"
+          echo "windres=$WINDRES"
+          cargo build --manifest-path "$GITHUB_WORKSPACE/source/datasim-gpui/Cargo.toml" \
+            --release --locked --target x86_64-pc-windows-gnu
+
+      - name: 打包 Windows 完整 zip（exe + 说明书 + 变更说明 + LICENSE + 铜锁 + 包内 MD5SUMS.txt）
+        run: |
+          mkdir -p "$RUNNER_TEMP/dist"
+          python scripts/package-windows.py \
+            --version "${{ steps.ver.outputs.ver }}" \
+            --exe "source/datasim-gpui/target/x86_64-pc-windows-gnu/release/datasim-gpui.exe" \
+            --out "$RUNNER_TEMP/dist/DataSim-${{ steps.ver.outputs.ver }}-Windows-x64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: ${{ runner.temp }}/dist/DataSim-*-Windows-x64.zip
+          if-no-files-found: error
+
+  publish:
+    name: 创建 GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux-package, windows-package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-package
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-package
+          path: dist
+
+      - name: 校验标签与版本一致，生成附件清单与 Release 正文
+        id: meta
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          CARGO_VER=$(grep -m1 '^version' source/datasim-gpui/Cargo.toml | sed 's/.*"\(.*\)"/\1/')
+          if [ "$VER" != "$CARGO_VER" ]; then
+            echo "::error::标签 v$VER 与 Cargo.toml 版本 $CARGO_VER 不一致，终止发布"
+            exit 1
+          fi
+          cp "shared/变更说明-v$VER.html" "dist/DataSim-$VER-ReleaseNotes.html"
+          python3 scripts/release_meta.py --dist dist --version "$VER" \
+            --notes "shared/变更说明-v$VER.html" \
+            --out-body dist/release-body.md
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "--- dist ---"
+          ls -l dist
+          cat dist/MD5SUMS.txt
+
+      - name: 创建 Release 并上传附件（v${{ steps.meta.outputs.ver }}）
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: DataSim ${{ steps.meta.outputs.ver }} —— Windows 桌面版 + Linux 无界面版
+          body_path: dist/release-body.md
+          fail_on_unmatched_files: true
+          files: |
+            dist/DataSim-${{ steps.meta.outputs.ver }}-Windows-x64.zip
+            dist/datasim-${{ steps.meta.outputs.ver }}-linux-x86_64.tar.gz
+            dist/DataSim-${{ steps.meta.outputs.ver }}-ReleaseNotes.html
+            dist/MD5SUMS.txt

@@ -19,6 +19,7 @@
    - 两平台共用文档放 `shared\`：`变更说明-v*.html`、`UI设计风格.*`、代码审计 / 影响报告、`维护手册.md`、`images\`（README 用图：logo、首屏深/浅色、11 页截图；`languages\` 12 个语言徽章 SVG）等。
    - 项目根只留 `README.md`（简体中文项目主页，仿开源项目写法：徽章 / 特性 / 下载 / 文档 / 致谢 / 许可）、`readme\`（`README.zh-TW.md` 繁體中文、`README.en.md` English）、`LICENSE`（AGPL-3.0-or-later 全文）、`CLAUDE.md`、`MD5SUMS.txt`、`windows\`、`linux\`、`shared\`、`source\`；构建 / 验收 / 校验 / 归档细节写在 `shared\维护手册.md`，README 只放摘要并链接过去。
    - README 多语言：三份 README 内容同步改；每份标题下方有 `<!-- languages:start --> … <!-- languages:end -->` 语言栏（`<picture>` 深/浅色 SVG 徽章，当前语言指 `#datasim`、其余指对应文件）；`readme\` 下文档的相对链接要带 `../` 前缀且锚点按本语言标题。
+   - 发版走 GitHub Actions（`.github\workflows\`）：`ci.yml` 在 push main / PR 时构建 Linux（selftest + 单测）与 Windows（MSYS2 工具链 + 环境变量覆盖 linker/WINDRES）；`release.yml` 在推 `v<版本>` 标签时自动打两个完整包并创建 Release（4 个附件）。标签须与 `Cargo.toml` 版本一致；Actions 不回写仓库，`windows\dist\` / `linux\dist\` 的归档副本仍需从 Release 回填并提交。细节见 `shared\维护手册.md` 第九节。
    - 发版后同步：三份 README 的「📦 下载」表与 GitHub Release 附件名 / MD5 一致（附件名只用 ASCII），`MD5SUMS.txt` 与 `shared\维护手册.md` 第七节一致。
 
 ## 交付前自检
@@ -47,11 +48,15 @@ E:\Onedrive\AI Agentics\DataSim数据模拟器\
 ├─ LICENSE                      AGPL-3.0-or-later 全文（两完整包内各带一份）
 ├─ CLAUDE.md                    本文档
 ├─ MD5SUMS.txt                  交付物统一校验清单（路径相对项目根）
+├─ .github\workflows\           ci.yml（push main / PR 构建与自测）、release.yml（v* 标签自动打两个完整包并发 Release）
+├─ scripts\                     仓库级打包脚本：package-windows.py（Windows 完整 zip）、release_meta.py（Release 正文与附件 MD5SUMS.txt）
+├─ .gitignore / .gitattributes  构建产物与运行残留不入库；文本统一 LF、二进制声明
 ├─ windows\                     Windows 桌面版相关（全部）
 │  ├─ dist\                     DataSim-<版本>-Windows-x64.zip（完整包：exe + 使用说明 + 变更说明 + LICENSE + tools\tongsuo\ + 包内 MD5SUMS.txt）+ 使用说明.html（散装）+ MD5SUMS.txt；不放运行数据与截图
 │  ├─ docs\                     开发记录（过程记录）
 │  ├─ spec\                     01-功能规格 / 02-界面规格 / 03-配置文件格式 / 04-验收清单 / 04-Tongsuo编译
-│  └─ scripts\                  界面自动化脚本（shot.ps1 / probe.ps1 / make-icon.ps1 等）
+│  ├─ scripts\                  界面自动化脚本（shot.ps1 / probe.ps1 / make-icon.ps1 等）
+│  └─ tools\tongsuo\            铜锁 8.5.0：Windows 完整包打包输入（Actions 与 scripts\package-windows.py 取用）
 ├─ linux\                       Linux 无界面版相关（全部）
 │  ├─ dist\                     datasim-<版本>-linux-x86_64.tar.gz（完整包：datasim + install.sh + systemd + 使用说明 + README + 变更说明 + LICENSE + 包内 MD5SUMS.txt）+ 使用说明.html + README.md + MD5SUMS.txt
 │  └─ docs\                     README-linux.md / 使用说明-linux.html / Linux 设计文档

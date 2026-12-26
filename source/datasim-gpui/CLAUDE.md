@@ -17,6 +17,7 @@
    Windows 相关进 `windows\`（`windows\dist\DataSim-<版本>-Windows-x64.zip` 完整包、`windows\dist\使用说明.html`、`windows\docs\` 开发记录、`windows\spec\`、`windows\scripts\`）；
    Linux 相关进 `linux\`（`linux\dist\`、`linux\docs\`）；共用文档进 `shared\`（变更说明、UI 设计风格、审计报告、`维护手册.md`、`images\`）；
    改动过的 `.rs` 同步到 `source\datasim-gpui\`；根 `README.md`（项目主页：特性 / 下载 / 文档，细节在 `shared\维护手册.md`；另有 `readme\README.zh-TW.md`、`readme\README.en.md` 两篇译文）、`LICENSE`（AGPL-3.0-or-later）与根 `MD5SUMS.txt` 涉及处同步；`cargo` 打包会带上 `$ROOT/LICENSE` 与 `docs/变更说明-v<版本>.html`。
+   发版走 GitHub Actions（`.github\workflows\`）：推 `v<版本>` 标签触发 `release.yml` 自动打两个完整包并发 Release（标签须与 `Cargo.toml` 版本一致）；`ci.yml` 在 push / PR 时构建 Linux（selftest + 单测）与 Windows；`windows\tools\tongsuo\` 是 Windows 完整包的打包输入。
 
 ## 交付前自检
 
@@ -43,6 +44,9 @@ E:\Onedrive\AI Agentics\DataSim数据模拟器\
   windows\docs\        开发记录（过程记录）
   windows\spec\        01-功能规格 / 02-界面规格 / 03-配置文件格式 / 04-验收清单 / 04-Tongsuo编译
   windows\scripts\     界面自动化脚本（shot.ps1 / make-icon.ps1 等）
+  windows\tools\tongsuo\  铜锁 8.5.0：Windows 完整包的打包输入（Actions 与 scripts\package-windows.py 取用）
+  .github\workflows\   GitHub Actions：ci.yml（push / PR 构建与自测）、release.yml（v* 标签自动发版）
+  scripts\             仓库级打包脚本：package-windows.py、release_meta.py
   linux\dist\          datasim-<版本>-linux-x86_64.tar.gz（完整包：含 LICENSE 与变更说明）+ 使用说明.html + README.md + MD5SUMS.txt
   linux\docs\          README-linux.md / 使用说明-linux.html / Linux 设计文档
   shared\              变更说明-v*.html / UI设计风格.* / 代码审计与影响报告 / TLCP 互通记录 / 维护手册.md / images\（README 用图 + languages\）

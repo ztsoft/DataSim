@@ -1,0 +1,99 @@
+name: CI
+
+# 每次 push 到 main / 提 PR 时构建两个平台并自测。
+# 说明：仓库 source/datasim-gpui/.cargo/config.toml 与 rust-toolchain.toml 写的是
+# 作者本机路径（linker、GCC_EXEC_PREFIX、crates 镜像），CI 一律从仓库外目录用
+# --manifest-path 调用 cargo 绕开它们；Windows 侧用 MSYS2 的 gcc/windres 并
+# 通过环境变量覆盖 linker（详见 shared/维护手册.md「GitHub Actions」一节）。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux 无界面版（构建 + selftest + 单测）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装系统依赖（OpenSSL 头文件 / pkg-config）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
+
+      - name: 安装 Rust stable 工具链（linux-gnu）
+        run: rustup toolchain install stable-x86_64-unknown-linux-gnu --profile minimal
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source/datasim-gpui -> target
+          key: linux-headless
+
+      - name: 构建 datasim（crates 走 crates.io 官方源）
+        run: DATASIM_CRATES_MIRROR=off bash source/datasim-gpui/scripts/build-linux.sh --locked
+
+      - name: 自测 selftest
+        run: |
+          source/datasim-gpui/target/x86_64-unknown-linux-gnu/release/datasim \
+            --home "$RUNNER_TEMP/ds-ci" selftest
+
+      - name: 库单元测试
+        run: |
+          cd source
+          RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu \
+            cargo test --manifest-path datasim-gpui/Cargo.toml --locked \
+            --lib --no-default-features --features headless
+
+  windows:
+    name: Windows 桌面版（构建）
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 MSYS2 MinGW-w64 工具链（gcc / binutils / windres）
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-binutils
+
+      - name: 安装 Rust stable 工具链（windows-gnu）
+        run: rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source/datasim-gpui -> target
+          key: windows-gnu
+
+      - name: 构建 Windows 桌面版
+        run: |
+          # 从仓库外目录调用，避开仓库内 .cargo/config.toml 与 rust-toolchain.toml 的本机路径
+          cd "$GITHUB_WORKSPACE/.."
+          export RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(cygpath -m "$(command -v x86_64-w64-mingw32-gcc)")"
+          export WINDRES="$(cygpath -w "$(command -v windres)")"
+          echo "linker=$CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER"
+          echo "windres=$WINDRES"
+          cargo build --manifest-path "$GITHUB_WORKSPACE/source/datasim-gpui/Cargo.toml" \
+            --release --locked --target x86_64-pc-windows-gnu
+
+      - name: 核对产物
+        run: |
+          EXE="source/datasim-gpui/target/x86_64-pc-windows-gnu/release/datasim-gpui.exe"
+          ls -l "$EXE"
+          md5sum "$EXE"

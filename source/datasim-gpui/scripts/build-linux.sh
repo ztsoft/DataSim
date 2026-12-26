@@ -4,7 +4,8 @@
 # 用法：在 Linux 构建机（openEuler / Kylin / Debian / Ubuntu）的仓库根目录执行：
 #   bash scripts/build-linux.sh
 # 构建机需先安装：rustup（stable 工具链）、gcc、pkg-config、openssl-devel（Debian 系 libssl-dev）、perl、make。
-# crates 走 rsproxy 镜像（与 Windows 侧一致）；离线构建在末尾追加 --offline。
+# crates 默认走 rsproxy 镜像（与 Windows 侧一致）；DATASIM_CRATES_MIRROR=off 改用 crates.io 官方源
+# （GitHub Actions 等海外环境），也可直接给 sparse+https://... 指定其他镜像。离线构建在末尾追加 --offline。
 #
 # 为什么从仓库目录之外调用 cargo（关键）：
 #   仓库的 .cargo/config.toml 是 Windows 专属的（[build] target=x86_64-pc-windows-gnu、
@@ -24,12 +25,24 @@ TOOLCHAIN="${DATASIM_TOOLCHAIN:-stable-${TARGET}}"
 export RUSTUP_TOOLCHAIN="${TOOLCHAIN}"
 export CARGO_NET_RETRY="${CARGO_NET_RETRY:-3}"
 
+# crates 源：默认 rsproxy；off/空 = crates.io 官方源；其他值当作 sparse+ 镜像地址
+MIRROR="${DATASIM_CRATES_MIRROR-rsproxy}"
+MIRROR_ARGS=()
+case "${MIRROR}" in
+  off|"") ;;
+  rsproxy)
+    MIRROR_ARGS=(--config 'source.crates-io.replace-with="rsproxy-sparse"' --config 'source.rsproxy-sparse.registry="sparse+https://rsproxy.cn/index/"')
+    ;;
+  *)
+    MIRROR_ARGS=(--config 'source.crates-io.replace-with="datasim-mirror"' --config "source.datasim-mirror.registry=\"${MIRROR}\"")
+    ;;
+esac
+
 echo "== 构建 datasim（无界面版 headless） 目标 ${TARGET} 工具链 ${TOOLCHAIN} =="
 cd "${ROOT}/.."
 cargo build --manifest-path "${ROOT}/Cargo.toml" --release --target "${TARGET}" \
   --no-default-features --features headless \
-  --config 'source.crates-io.replace-with="rsproxy-sparse"' \
-  --config 'source.rsproxy-sparse.registry="sparse+https://rsproxy.cn/index/"' \
+  ${MIRROR_ARGS[@]+"${MIRROR_ARGS[@]}"} \
   "$@"
 
 OUT="${ROOT}/target/${TARGET}/release/datasim"
