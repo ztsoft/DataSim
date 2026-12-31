@@ -86,12 +86,12 @@ DataSim 用 Rust 编写，面向安全运营与设备对接测试：在一台机
 
 ## 📦 下载
 
-本版为 `v3.10.0`，最新发布见 [GitHub Releases](https://github.com/ztsoft/DataSim/releases/latest)。两种形态各打一个完整包，解压即用。
+本版为 `v3.10.0`，已发布见 [GitHub Releases](https://github.com/ztsoft/DataSim/releases/tag/v3.10.0)。两种形态各打一个完整包，解压即用。
 
 | 附件 | 内容 | 大小 | MD5 |
 | --- | --- | --- | --- |
-| `DataSim-3.10.0-Windows-x64.zip` | Windows 完整包：`datasim-gpui.exe`、`使用说明.html`、`变更说明-v3.10.0.html`、`LICENSE`、`tools\tongsuo\`（铜锁 8.5.0）、`MD5SUMS.txt` | 11,346,000 B | `db0e64ca7b853fe9c5614e4a60192843` |
-| `datasim-3.10.0-linux-x86_64.tar.gz` | Linux 完整包：`datasim`、`install.sh`、`systemd/`、`使用说明.html`、`README.md`、`变更说明-v3.10.0.html`、`LICENSE`、`MD5SUMS.txt` | 2,394,261 B | `e1a23af54f77f63dd75c9ead6cba4e1a` |
+| `DataSim-3.10.0-Windows-x64.zip` | Windows 完整包：`datasim-gpui.exe`、`使用说明.html`、`变更说明-v3.10.0.html`、`LICENSE`、`tools\tongsuo\`（铜锁 8.5.0）、`MD5SUMS.txt` | 11,346,002 B | `65b9b7e121ef14af417166685c1f1635` |
+| `datasim-3.10.0-linux-x86_64.tar.gz` | Linux 完整包：`datasim`、`install.sh`、`systemd/`、`使用说明.html`、`README.md`、`变更说明-v3.10.0.html`、`LICENSE`、`MD5SUMS.txt` | 2,394,280 B | `6f5654000080494e99dfbcf89d0b493a` |
 | `DataSim-3.10.0-ReleaseNotes.html` | 变更说明网页版（与包内同名文件一致） | 8,109 B | `8f75f5a1512f5386295a2bd41dce2def` |
 | `MD5SUMS.txt` | 上述附件的校验清单 | — | — |
 

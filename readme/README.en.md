@@ -86,12 +86,12 @@ DataSim is written in Rust for security operations and device-integration testin
 
 ## 📦 Download
 
-This edition is `v3.10.0`; see [GitHub Releases](https://github.com/ztsoft/DataSim/releases/latest) for the latest published release. Each edition ships as one complete package — extract and go.
+This edition is `v3.10.0`; see [GitHub Releases](https://github.com/ztsoft/DataSim/releases/tag/v3.10.0) for the published release. Each edition ships as one complete package — extract and go.
 
 | Asset | Contents | Size | MD5 |
 | --- | --- | --- | --- |
-| `DataSim-3.10.0-Windows-x64.zip` | Windows complete package: `datasim-gpui.exe`, `使用说明.html`, `变更说明-v3.10.0.html`, `LICENSE`, `tools\tongsuo\` (Tongsuo 8.5.0), `MD5SUMS.txt` | 11,346,000 B | `db0e64ca7b853fe9c5614e4a60192843` |
-| `datasim-3.10.0-linux-x86_64.tar.gz` | Linux complete package: `datasim`, `install.sh`, `systemd/`, `使用说明.html`, `README.md`, `变更说明-v3.10.0.html`, `LICENSE`, `MD5SUMS.txt` | 2,394,261 B | `e1a23af54f77f63dd75c9ead6cba4e1a` |
+| `DataSim-3.10.0-Windows-x64.zip` | Windows complete package: `datasim-gpui.exe`, `使用说明.html`, `变更说明-v3.10.0.html`, `LICENSE`, `tools\tongsuo\` (Tongsuo 8.5.0), `MD5SUMS.txt` | 11,346,002 B | `65b9b7e121ef14af417166685c1f1635` |
+| `datasim-3.10.0-linux-x86_64.tar.gz` | Linux complete package: `datasim`, `install.sh`, `systemd/`, `使用说明.html`, `README.md`, `变更说明-v3.10.0.html`, `LICENSE`, `MD5SUMS.txt` | 2,394,280 B | `6f5654000080494e99dfbcf89d0b493a` |
 | `DataSim-3.10.0-ReleaseNotes.html` | Release notes, web version (same file as inside both packages) | 8,109 B | `8f75f5a1512f5386295a2bd41dce2def` |
 | `MD5SUMS.txt` | Checksums for the assets above | — | — |
 
