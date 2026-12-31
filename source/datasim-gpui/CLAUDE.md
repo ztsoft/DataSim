@@ -13,7 +13,7 @@
 
 3. **`Cargo.toml` 的 `version`** —— 每次对外交付必须提升。
 
-4. **`E:\Onedrive\AI Agentics\DataSim数据模拟器\`** —— 归档目录，**按系统分家**：
+4. **仓库根目录** —— 归档目录，**按系统分家**：
    Windows 相关进 `windows\`（`windows\dist\DataSim-<版本>-Windows-x64.zip` 完整包、`windows\dist\使用说明.html`、`windows\docs\` 开发记录、`windows\spec\`、`windows\scripts\`）；
    Linux 相关进 `linux\`（`linux\dist\`、`linux\docs\`）；共用文档进 `shared\`（变更说明、UI 设计风格、审计报告、`维护手册.md`、`images\`）；
    改动过的 `.rs` 同步到 `source\datasim-gpui\`；根 `README.md`（项目主页：特性 / 下载 / 文档，细节在 `shared\维护手册.md`；另有 `readme\README.zh-TW.md`、`readme\README.en.md` 两篇译文）、`LICENSE`（AGPL-3.0-or-later）与根 `MD5SUMS.txt` 涉及处同步；`cargo` 打包会带上 `$ROOT/LICENSE` 与 `docs/变更说明-v<版本>.html`。
@@ -40,7 +40,7 @@
 ## 归档目录结构
 
 ```
-E:\Onedrive\AI Agentics\DataSim数据模拟器\
+DataSim\
   windows\dist\        DataSim-<版本>-Windows-x64.zip（完整包：exe + 使用说明 + 变更说明 + LICENSE + tools\tongsuo\ + 包内 MD5SUMS.txt）+ 使用说明.html + MD5SUMS.txt
   windows\docs\        开发记录（过程记录）
   windows\spec\        01-功能规格 / 02-界面规格 / 03-配置文件格式 / 04-验收清单 / 04-Tongsuo编译

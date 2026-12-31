@@ -1,10 +1,14 @@
 param(
-    [string]$Exe = "E:\AI Agents\WorkBuddy\2026-11-29-20-12-40\datasim-gpui\target\x86_64-pc-windows-gnu\release\datasim-gpui.exe",
+    [string]$Exe = "",
     [int]$WaitMs = 4500,
     [switch]$Cancel,
     [string]$Shot = "",
     [string]$AppArgs = ""
 )
+
+if ([string]::IsNullOrWhiteSpace($Exe)) {
+    $Exe = Join-Path $PSScriptRoot "..\..\source\datasim-gpui\target\x86_64-pc-windows-gnu\release\datasim-gpui.exe"
+}
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms

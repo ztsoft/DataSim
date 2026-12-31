@@ -213,7 +213,7 @@ pub const RELEASES: &[Release] = &[
         highlights: &[
             "界面层升级到 gpui-kit 1.0.0（原 0.13.0）：默认后端由 gpui-pre 0.3.16 快照切到官方 standalone GPUI 0.3.0（gpui / gpui_platform / gpui_platform_windows / gpui_renderer_d3d11），业务源码零改动通过编译（Kit 1.0 保持应用层 API 兼容）",
             "窗口表现实测与 0.13 版一致：普通窗口 2842×1741，内容区 40,40,40、边框与四角 32,32,32（Mica 深灰、无白边）；11 个页面逐页截图渲染正常（字体、图标、布局无差异）",
-            "构建调整：官方 gpui 0.3.0 通过 windows-manifest 自带与项目相同的应用清单，清单改由它提供，manifest_test.rc 只保留应用图标（两份 MANIFEST 会重复导致链接失败）；windres 预处理 .rc 需要 gcc，构建环境 PATH 增加 mingw-gcc（junction C:\\Users\\ztsoft\\mingw-gcc）；crates.io 索引走 rsproxy 镜像",
+            "构建调整：官方 gpui 0.3.0 通过 windows-manifest 自带与项目相同的应用清单，清单改由它提供，manifest_test.rc 只保留应用图标（两份 MANIFEST 会重复导致链接失败）；windres 预处理 .rc 需要 gcc，构建环境 PATH 增加 mingw-gcc（junction %USERPROFILE%\\mingw-gcc）；crates.io 索引走 rsproxy 镜像",
             "运行时依赖随 Kit 1.0 更新（gpui-base / gpui-component / gpui-kit-assets 1.0、wgpu 31、zed 系列 0.3.0 等）；[patch.crates-io] 的 gpui-pre / gpui-pre-windows vendor 补丁停用（vendor/ 保留作历史对照，不参与构建）",
         ],
     },

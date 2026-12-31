@@ -285,14 +285,14 @@
   <table class="kv">
     <thead><tr><th>项目</th><th>结果</th></tr></thead>
     <tbody>
-      <tr><td>端到端回归</td><td><b>192 / 192 PASS</b>（输出 <code>D:/tmp/e2e_390c.out</code>，覆盖 3.5.3 起的全部用例 G0～G18）；其中新增 <b>G18 安全加固回归 24 项</b>：instructions 文案、destructiveHint、<code>list_logs</code> 只读、pad_to / eps / kafka 批量 / 空目标被拒且不落盘、MCP <code>log_file</code> 越界被拒、引擎路径非 openssl 与 UNC 被拒、导出禁写目录与非白名单扩展名被拒、SNMP 团体名 DPAPI 密文落盘且日志 / <code>get_config</code> / <code>list_logs</code> 不回显明文、P12 口令不出现在结果 / 访问记录 / 运行日志、旧单文件桥不再生成且命令目录无残留</td></tr>
-      <tr><td>Avro 预算复现</td><td><b>11 / 11 PASS</b>（<code>D:/tmp/avrofix_final.out</code>，独立工程直接引用项目 <code>avro.rs</code>）：审计时 20,000,000 个 null 耗时 839 ms 并分配约 640 MB，修复后 <b>0 ms 报「数组元素数异常」</b>；i64::MAX 计数、映射计数、负计数同样被拦截；正常 record/array、负块计数、1 MiB 边界、50,000 元素合法数组均正常</td></tr>
-      <tr><td>DPAPI 往返</td><td><b>2 / 2 PASS</b>（<code>D:/tmp/dpapi_final.out</code>）：加密结果带 <code>enc:v1:</code> 前缀且不含明文，两次加密密文不同，解密还原中文口令，旧明文 / 空串 / 损坏密文原样回退</td></tr>
+      <tr><td>端到端回归</td><td><b>192 / 192 PASS</b>（输出 <code>%TEMP%/e2e_390c.out</code>，覆盖 3.5.3 起的全部用例 G0～G18）；其中新增 <b>G18 安全加固回归 24 项</b>：instructions 文案、destructiveHint、<code>list_logs</code> 只读、pad_to / eps / kafka 批量 / 空目标被拒且不落盘、MCP <code>log_file</code> 越界被拒、引擎路径非 openssl 与 UNC 被拒、导出禁写目录与非白名单扩展名被拒、SNMP 团体名 DPAPI 密文落盘且日志 / <code>get_config</code> / <code>list_logs</code> 不回显明文、P12 口令不出现在结果 / 访问记录 / 运行日志、旧单文件桥不再生成且命令目录无残留</td></tr>
+      <tr><td>Avro 预算复现</td><td><b>11 / 11 PASS</b>（<code>%TEMP%/avrofix_final.out</code>，独立工程直接引用项目 <code>avro.rs</code>）：审计时 20,000,000 个 null 耗时 839 ms 并分配约 640 MB，修复后 <b>0 ms 报「数组元素数异常」</b>；i64::MAX 计数、映射计数、负计数同样被拦截；正常 record/array、负块计数、1 MiB 边界、50,000 元素合法数组均正常</td></tr>
+      <tr><td>DPAPI 往返</td><td><b>2 / 2 PASS</b>（<code>%TEMP%/dpapi_final.out</code>）：加密结果带 <code>enc:v1:</code> 前缀且不含明文，两次加密密文不同，解密还原中文口令，旧明文 / 空串 / 损坏密文原样回退</td></tr>
       <tr><td>编译与静态检查</td><td><code>cargo build --release --offline</code>：0 error / 0 warning；<code>cargo clippy --release --offline</code>：0 error / 37 条风格·性能提示（无 correctness 类；顺带修复 3.8.0 遗留的 1 条 clippy deny lint：<code>core/generator.rs</code> 中 u8 的 <code>severity &gt;= 255</code> 恒真比较改为 <code>== u8::MAX</code>）</td></tr>
       <tr><td>运行日志核查</td><td>回归全程未产生 <code>panic.log</code>；运行日志中的警告均为预期用例（越权 / 非法参数被拒时记录的脱敏警告）</td></tr>
     </tbody>
   </table>
-  <div class="note">回归过程中发现端到端测试使用的国密 TLCP 测试证书（<code>D:/tmp/tlcp-e2e/</code>，2026-12-16 签发、仅 3 天有效期）已过期，导致 G8L / G8N / G15 握手失败；已用 Tongsuo 重新签发 SM2 根 CA 与签 / 加密双证书（10 年有效期，旧证书备份于 <code>D:/tmp/tlcp-e2e.bak-20261216</code>）。属于测试资产，不影响程序功能。</div>
+  <div class="note">回归过程中发现端到端测试使用的国密 TLCP 测试证书（<code>%TEMP%/tlcp-e2e/</code>，2026-12-16 签发、仅 3 天有效期）已过期，导致 G8L / G8N / G15 握手失败；已用 Tongsuo 重新签发 SM2 根 CA 与签 / 加密双证书（10 年有效期，旧证书备份于 <code>%TEMP%/tlcp-e2e.bak-20261216</code>）。属于测试资产，不影响程序功能。</div>
 </section>
 
 <section id="s6">
@@ -304,7 +304,7 @@
       <tr><td>使用说明.html</td><td>16,611 B</td><td><code>BA66265B6C2C883892E28EDD3A1A61ED</code></td></tr>
     </tbody>
   </table>
-  <p>发布位置：归档 <code>...\DataSim数据模拟器\dist\</code>（exe、使用说明、本变更说明）与 <code>...\DataSim数据模拟器\docs\</code>（变更说明与审计报告）；源码已同步至归档 <code>source\datasim-gpui\</code> 并与工作区 <code>src\</code> 逐文件比对无差异。此前存在的 <code>E:/dist/</code> 目录现已不存在，本次未重建。</p>
+  <p>发布位置：归档 <code><归档目录>\dist\</code>（exe、使用说明、本变更说明）与 <code><归档目录>\docs\</code>（变更说明与审计报告）；源码已同步至归档 <code>source\datasim-gpui\</code> 并与工作区 <code>src\</code> 逐文件比对无差异。此前存在的 <code><发布目录>/</code> 目录现已不存在，本次未重建。</p>
   <p><b>升级步骤：</b></p>
   <ol>
     <li>关闭正在运行的旧版 DataSim 窗口。</li>

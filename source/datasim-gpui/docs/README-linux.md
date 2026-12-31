@@ -211,7 +211,7 @@ bash scripts/build-linux.sh            # 产物 target/x86_64-unknown-linux-gnu/
 bash scripts/build-linux.sh --offline  # 离线（依赖已在 cargo 缓存时）
 bash scripts/package-linux.sh          # 产物 dist/linux-x86_64/datasim-3.10.0-linux-x86_64.tar.gz
 ```
-- 构建脚本要点：仓库 `.cargo/config.toml` 是 Windows 专属（`[build] target=windows-gnu`、`[env] GCC_EXEC_PREFIX` 指向 mingw），Linux 下直接 `cargo build` 会链接失败（gcc 找不到 `liblto_plugin.so`）；脚本改为**在仓库上级目录用 `--manifest-path` 调用 cargo** 绕开，并用 `--config` 注入 crates 镜像（默认 rsproxy；若 504 可换 USTC：见 `scripts/build-linux.sh` 注释）。
+- 构建脚本要点：开发者本机的 `.cargo/config.toml`（不入库）可能包含 Windows 专属设置（`[build] target=windows-gnu`、`[env] GCC_EXEC_PREFIX` 指向 mingw），Linux 下直接 `cargo build` 会链接失败（gcc 找不到 `liblto_plugin.so`）；脚本改为**在仓库上级目录用 `--manifest-path` 调用 cargo** 绕开，并用 `--config` 注入 crates 镜像（默认 rsproxy；若 504 可换 USTC：见 `scripts/build-linux.sh` 注释）。
 - 构建机缺省离线安装 rustup：`RUSTUP_DIST_SERVER=https://mirrors.ustc.edu.cn/rust-static RUSTUP_UPDATE_ROOT=https://mirrors.ustc.edu.cn/rust-static/rustup`。
 
 ---

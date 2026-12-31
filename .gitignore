@@ -3,6 +3,9 @@ target/
 source/datasim-gpui/dist/
 source/datasim-gpui/dist-linux/
 
+# —— 本机开发配置（含工具链/镜像路径，不入库）——
+source/datasim-gpui/.cargo/config.toml
+
 # —— 运行残留（exe 首次运行自动生成）——
 windows/dist/data/
 windows/dist/logs/

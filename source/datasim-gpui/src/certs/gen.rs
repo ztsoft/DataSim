@@ -353,7 +353,7 @@ pub(super) fn run(openssl: &Path, args: &[String]) -> Result<String> {
 fn run_input(openssl: &Path, args: &[String], stdin_data: Option<&str>) -> Result<String> {
     // 隐藏窗口：证书生成由界面触发，不能闪黑窗
     let mut cmd = crate::core::proc::hidden(openssl);
-    // 自编译的铜锁把 OPENSSLDIR 烤成编译时的 --prefix（例如 D:/tmp/tongsuo/install-ntls/ssl），
+    // 自编译的铜锁把 OPENSSLDIR 烤成编译时的 --prefix（例如 %TEMP%/tongsuo/install-ntls/ssl），
     // 分发到 tools\tongsuo 后该路径不存在，会报 "Can't open .../openssl.cnf"。
     // 这里按 <exe>\..\ssl\openssl.cnf 的布局显式指定。
     if let Some(base) = openssl.parent().and_then(|p| p.parent()) {

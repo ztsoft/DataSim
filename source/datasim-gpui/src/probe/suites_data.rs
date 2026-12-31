@@ -1,5 +1,5 @@
 //! 自动生成：Tongsuo 8.5 `ciphers -V 'ALL:COMPLEMENTOFALL:@SECLEVEL=0'` + 经典弱套件补充。
-//! 请勿手改；重新生成脚本：D:\tmp\gen_suites.py。
+//! 请勿手改；重新生成脚本：%TEMP%\gen_suites.py。
 use super::SuiteDef;
 
 pub static SUITES: &[SuiteDef] = &[

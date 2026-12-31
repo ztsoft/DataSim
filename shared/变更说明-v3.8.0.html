@@ -220,12 +220,12 @@
   <table class="kv">
     <thead><tr><th>项目</th><th>结果</th></tr></thead>
     <tbody>
-      <tr><td>端到端回归</td><td><b>168 / 168 PASS</b>（输出 <code>D:\tmp\e2e_380.out</code>）；其中新增 <b>G5F 共 11 项</b>：文件模式 v1 发送→改文件→再次发送只收到 v2、单行未循环发完 running=false、文件缺失时 Syslog 与 Kafka 开始均被拒、恢复内置语料等</td></tr>
+      <tr><td>端到端回归</td><td><b>168 / 168 PASS</b>（输出 <code>%TEMP%\e2e_380.out</code>）；其中新增 <b>G5F 共 11 项</b>：文件模式 v1 发送→改文件→再次发送只收到 v2、单行未循环发完 running=false、文件缺失时 Syslog 与 Kafka 开始均被拒、恢复内置语料等</td></tr>
       <tr><td>界面实测</td><td>文件写入 v1 后预览显示 v1；不点任何按钮，文件改为 v2 并等待约 2 秒，预览自动变为 v2 且时间戳同步变化（前后截图已归档）</td></tr>
       <tr><td>编译</td><td><code>cargo build --release --offline</code>：0 error / 0 warning</td></tr>
     </tbody>
   </table>
-  <div class="note">回归过程中发现端到端测试使用的 TLS 测试证书（<code>D:\tmp\e2e_tls.crt</code>）已过期，已重新签发（CN=e2e.local，365 天）。属于测试资产，不影响程序功能。</div>
+  <div class="note">回归过程中发现端到端测试使用的 TLS 测试证书（<code>%TEMP%\e2e_tls.crt</code>）已过期，已重新签发（CN=e2e.local，365 天）。属于测试资产，不影响程序功能。</div>
 </section>
 
 <section id="s6">
@@ -237,11 +237,11 @@
       <tr><td>使用说明.html</td><td>15,959 B</td><td><code>3D5857DEADAD66C141F3F05EA0CE273C</code></td></tr>
     </tbody>
   </table>
-  <p>发布位置：<code>E:\dist\</code> 与归档 <code>...\DataSim数据模拟器\dist\</code> 两处一致；源码已同步至归档 <code>source\datasim-gpui\</code>。</p>
+  <p>发布位置：<code><发布目录>\</code> 与归档 <code><归档目录>\dist\</code> 两处一致；源码已同步至归档 <code>source\datasim-gpui\</code>。</p>
   <p><b>升级步骤：</b></p>
   <ol>
     <li>关闭正在运行的旧版 DataSim 窗口。</li>
-    <li>用新版 <code>datasim-gpui.exe</code> 覆盖（或直接运行 <code>E:\dist\datasim-gpui.exe</code>），<code>data\</code>、<code>logs\</code> 原样保留。</li>
+    <li>用新版 <code>datasim-gpui.exe</code> 覆盖（或直接运行 <code><发布目录>\datasim-gpui.exe</code>），<code>data\</code>、<code>logs\</code> 原样保留。</li>
     <li>启动后在「更新记录」页可看到 3.8.0 条目，即升级成功。</li>
   </ol>
 </section>

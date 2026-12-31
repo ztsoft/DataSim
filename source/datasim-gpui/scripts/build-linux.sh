@@ -8,14 +8,14 @@
 # （GitHub Actions 等海外环境），也可直接给 sparse+https://... 指定其他镜像。离线构建在末尾追加 --offline。
 #
 # 为什么从仓库目录之外调用 cargo（关键）：
-#   仓库的 .cargo/config.toml 是 Windows 专属的（[build] target=x86_64-pc-windows-gnu、
-#   [env] 把 GCC_EXEC_PREFIX 指向 mingw 目录、PATH 前置 mingw）；rust-toolchain.toml 也把
-#   channel 钉在 stable-x86_64-pc-windows-gnu。cargo 只读取「当前目录及其祖先」的
-#   .cargo/config.toml —— 在仓库根目录直接跑 cargo 时，[env] 里的 GCC_EXEC_PREFIX 会被注入
-#   （unset 也没用：cargo 的 [env] 对未设置的变量会补上），Linux 的 gcc 因此找不到
-#   liblto_plugin.so，连 build script 都链接失败（"-fuse-linker-plugin, but liblto_plugin.so
-#   not found"）。从上级目录用 --manifest-path 调用即可彻底绕开这些 Windows 配置，
-#   不需要修改仓库文件，也不影响 Windows 本机构建。
+#   开发者本机可能存在未入库的 .cargo/config.toml（Windows 专属：[build]
+#   target=x86_64-pc-windows-gnu、[env] 把 GCC_EXEC_PREFIX 指向 mingw 目录、PATH 前置
+#   mingw）；rust-toolchain.toml 也把 channel 钉在 stable-x86_64-pc-windows-gnu。cargo
+#   只读取「当前目录及其祖先」的 .cargo/config.toml —— 在仓库根目录直接跑 cargo 时，
+#   [env] 里的 GCC_EXEC_PREFIX 会被注入（unset 也没用：cargo 的 [env] 对未设置的变量会
+#   补上），Linux 的 gcc 因此找不到 liblto_plugin.so，连 build script 都链接失败
+#   （"-fuse-linker-plugin, but liblto_plugin.so not found"）。从上级目录用 --manifest-path
+#   调用即可彻底绕开这些 Windows 配置，不需要修改仓库文件，也不影响 Windows 本机构建。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

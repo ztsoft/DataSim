@@ -29,15 +29,15 @@ fn main() {
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let _ = &out_dir;
 
-    // 工具路径：优先环境变量，其次共享工具链目录（E:\AI Agents\Runtimes\toolchains\msys64\mingw64）
+    // 工具路径：优先 WINDRES 环境变量，否则使用 PATH 中的 windres
     let windres = std::env::var("WINDRES")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| {
-            PathBuf::from(r"E:\AI Agents\Runtimes\toolchains\msys64\mingw64\bin\windres.exe")
-        });
+        .unwrap_or_else(|_| PathBuf::from("windres"));
     let fakepre = manifest_dir.join("fakepre").join("fakepre.exe");
 
-    if !windres.is_file() {
+    // WINDRES 可能是带目录的路径，也可能是裸命令名（交给 PATH 解析）
+    let windres_has_dir = windres.components().count() > 1 || windres.is_absolute();
+    if windres_has_dir && !windres.is_file() {
         println!("cargo:warning=找不到 windres（{}），跳过清单嵌入", windres.display());
         return;
     }
@@ -47,7 +47,7 @@ fn main() {
     }
 
     // windres 内部是按命令行字符串再解析一次的，路径里带空格会被拆断
-    // （实测报 "'E:\AI' is not recognized"）。把替身复制到无空格的临时目录。
+    // （路径被拆断时会报 “is not recognized”）。把替身复制到无空格的临时目录。
     let pre = std::env::temp_dir().join("datasim_fakepre.exe");
     if let Err(e) = std::fs::copy(&fakepre, &pre) {
         println!("cargo:warning=复制 fakepre 到临时目录失败：{e}");

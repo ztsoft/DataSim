@@ -226,7 +226,7 @@ datasim-gpui/
 - 本机仅装了 `x86_64-pc-windows-gnu` 与 `x86_64-pc-windows-msvc` 两个 target；无 docker、无 zig/cargo-zigbuild/cross，WSL 被安全策略禁用。
 - **仓库内有三处 Windows 硬锁定**，Linux 构建前必须处理：
   1. `.cargo/config.toml:1-2` `[build] target = "x86_64-pc-windows-gnu"` → 构建命令显式 `--target x86_64-unknown-linux-gnu` 覆盖；
-  2. `.cargo/config.toml:8-17` `[env] PATH=…mingw…`、`GCC_EXEC_PREFIX=C:/Users/ztsoft/mingw-gcc/lib/gcc/` → 前者无害，后者会污染 Linux 上 `openssl-sys`/`cc` 的 C 编译；Cargo `[env]` 不覆盖已存在的同名环境变量，构建脚本里 `unset GCC_EXEC_PREFIX` 即可（更干净的做法：把 `[build] target` 与 mingw 环境移出仓库配置，由 Windows 构建脚本注入）；
+  2. `.cargo/config.toml:8-17` `[env] PATH=…mingw…`、`GCC_EXEC_PREFIX=%USERPROFILE%/mingw-gcc/lib/gcc/` → 前者无害，后者会污染 Linux 上 `openssl-sys`/`cc` 的 C 编译；Cargo `[env]` 不覆盖已存在的同名环境变量，构建脚本里 `unset GCC_EXEC_PREFIX` 即可（更干净的做法：把 `[build] target` 与 mingw 环境移出仓库配置，由 Windows 构建脚本注入）；
   3. `rust-toolchain.toml:2` `channel = "stable-x86_64-pc-windows-gnu"` → Linux 上 rustup 不认，构建脚本 `export RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu` 覆盖，或把文件改成 `channel = "stable"` 并让 Windows 构建命令显式 `cargo +stable-x86_64-pc-windows-gnu`。
 - **建议**：在现有 Linux 服务器上直接构建（openEuler / Kylin 均可，装 rustup 1.100.1/1.101.0 + `gcc` `openssl-devel` `pkg-config` `perl`，crates 走 rsproxy 镜像），产物 `datasim-x86_64-linux.tar.gz` 回传归档；Windows 本机不做交叉编译（避免 sysroot 折腾）。提供 `scripts/build-linux.sh` 封装上述环境变量。`build.rs` 已有 `TARGET` 守卫（`build.rs:23-26`，非 windows-gnu 直接 return），Linux 下自动空操作，无需改动。
 - 可选：Dockerfile（`rust:1.100` builder + `debian:bookworm-slim`/`openeuler` runtime）与 `docker buildx` 在服务器上出包；musl 静态目标留作后续（需 `native-tls` 改 rustls 或 vendored openssl）。

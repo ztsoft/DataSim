@@ -13,7 +13,7 @@
 
 3. **`Cargo.toml` 的 `version`** —— 每次对外交付必须提升。
 
-4. **`E:\Onedrive\AI Agentics\DataSim数据模拟器\`** —— 归档目录，**按系统分家，别混放**：
+4. **仓库根目录** —— 归档目录，**按系统分家，别混放**：
    - Windows 相关只进 `windows\`：`windows\dist\DataSim-<版本>-Windows-x64.zip`（Windows 完整包：exe + 使用说明 + 变更说明 + LICENSE + `tools\tongsuo\` + 包内 `MD5SUMS.txt`）、`windows\dist\使用说明.html`（散装）、`windows\docs\`（开发记录，过程资料不要放进 `dist\`）、`windows\spec\`、`windows\scripts\`；改动过的 `.rs` 同步到 `source\datasim-gpui\`。
    - Linux 相关只进 `linux\`：`linux\dist\`（tar 完整包：datasim + install.sh + systemd + 使用说明 + README + 变更说明 + LICENSE + 包内 `MD5SUMS.txt`；散装 `使用说明.html` / `README.md`、`MD5SUMS.txt`）、`linux\docs\`（`README-linux.md`、`使用说明-linux.html`、设计文档）；`source\datasim-gpui\docs\` 同步一份 `变更说明-v*.html` 供打包脚本入包。
    - 两平台共用文档放 `shared\`：`变更说明-v*.html`、`UI设计风格.*`、代码审计 / 影响报告、`维护手册.md`、`images\`（README 用图：logo、首屏深/浅色、11 页截图；`languages\` 12 个语言徽章 SVG）等。
@@ -43,7 +43,7 @@
 ## 归档目录结构
 
 ```
-E:\Onedrive\AI Agentics\DataSim数据模拟器\
+DataSim\
 ├─ README.md                    项目主页 · 简体中文（特性、下载、文档、致谢、许可；细节见 shared\维护手册.md）
 ├─ readme\                      README.zh-TW.md（繁體中文）、README.en.md（English）
 ├─ LICENSE                      AGPL-3.0-or-later 全文（两完整包内各带一份）

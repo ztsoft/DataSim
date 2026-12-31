@@ -23,7 +23,7 @@
 | `bin\libssl-3-x64.dll` | 1,481,118 | `2169130f5436a6037a8f1583812b8e2e` |
 | `ssl\openssl.cnf` | — | 从 `apps\openssl.cnf` 复制 |
 
-首版（`no-asm`）体积更小——libcrypto 5,383,066、libssl 1,339,666——保留在 `D:\tmp\tongsuo\install-x64` 作为性能对照。
+首版（`no-asm`）体积更小——libcrypto 5,383,066、libssl 1,339,666——保留在 `<临时目录>\tongsuo\install-x64` 作为性能对照。
 
 版本自报：
 
@@ -35,7 +35,7 @@ OpenSSL 3.5.4 30 Sep 2026 (Library: OpenSSL 3.5.4 30 Sep 2026)
 ## 三、编译参数（最终版）
 
 ```bash
-perl Configure mingw64 no-tests enable-ntls --prefix=D:/tmp/tongsuo/install-ntls
+perl Configure mingw64 no-tests enable-ntls --prefix=<临时目录>/tongsuo/install-ntls
 mingw32-make -j4
 ```
 
@@ -187,9 +187,9 @@ curl -L -o tongsuo-8.5.0.tar.gz https://github.com/Tongsuo-Project/Tongsuo/archi
 tar xzf tongsuo-8.5.0.tar.gz
 
 # 3. 配置（在 PortableGit 的 bash 里，不是 WorkBuddy 的精简版）
-export PATH="/d/tmp/tongsuo/makepkg/mingw64/bin:/e/.../tools/mingw-gcc/bin:$PATH"
+export PATH="<临时目录>/tongsuo/makepkg/mingw64/bin:/e/.../tools/mingw-gcc/bin:$PATH"
 cd Tongsuo-8.5.0
-perl Configure mingw64 no-asm no-tests no-sdf-lib --prefix=D:/tmp/tongsuo/install-x64
+perl Configure mingw64 no-asm no-tests no-sdf-lib --prefix=<临时目录>/tongsuo/install-x64
 
 # 4. 编译（脚本里先 unset 大环境变量）
 mingw32-make -j16
@@ -223,7 +223,7 @@ cp install-x64/bin/openssl.exe install-x64/bin/tongsuo.exe
 **判断**：疑似 8.5.0 在 MinGW/Windows 构建下的 NTLS 缺陷——8.5 把默认 seclevel 提到 2，而 `ssl_security`
 的版本判定没有为 NTLS1.1 开例外。Linux 官方构建是否同样如此，未验证。
 
-**下一步建议**：在 Linux 侧（如 192.168.23.130，已装 Tongsuo 8.5.0-pre1）用同一组证书跑一遍，
+**下一步建议**：在 Linux 侧（如 内网 Linux 测试机，已装 Tongsuo 8.5.0-pre1）用同一组证书跑一遍，
 确认是否平台相关；若 Linux 正常，Windows 侧需提 issue 或退回 8.4 的 NTLS 实现。
 
 **对 DataSim 的影响**：无。程序证书页只用 `req` / `x509` / `genpkey` / `pkeyutl`，不涉及 NTLS 握手。

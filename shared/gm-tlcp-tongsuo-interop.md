@@ -7,10 +7,10 @@
 ## 1. 复现环境与证书
 
 - 服务端：`tongsuo.exe s_server -accept 127.0.0.1:5519 -sign_cert srv-sign.crt -sign_key srv-sign.key -enc_cert srv-enc.crt -enc_key srv-enc.key -enable_ntls -rev -Verify 3 -verify_return_error -CAfile ca.crt -state -msg`
-  - 运行需设置 `OPENSSL_CONF=<dist>\tools\tongsuo\ssl\openssl.cnf`（随包铜锁 OPENSSLDIR 为编译期 `D:/tmp/tongsuo/install-ntls/ssl`，不存在）。
+  - 运行需设置 `OPENSSL_CONF=<dist>\tools\tongsuo\ssl\openssl.cnf`（随包铜锁 OPENSSLDIR 为编译期 `%TEMP%/tongsuo/install-ntls/ssl`，不存在）。
   - Windows 下 `s_server` 必须带 `-www` / `-rev` 等回调模式，否则默认交互模式在 stdin 为管道时握手会卡住；本次用 `-rev`（回显反向文本）观察服务端是否成功解密应用数据。
-- 客户端：DataSim 3.5.6/3.5.7 TLCP 发送（transport=tlcp，verify_server=true，client_auth=true，SM2 双证书），或独立复现程序 `D:\tmp\tlcp-test-server\src\bin\tlcp-client.rs`。
-- 测试证书（`D:\tmp\tlcp-e2e`）：SM2 根 CA 签发服务端/客户端各一对「签名 + 加密」证书（签名证书 KU: digitalSignature/nonRepudiation；加密证书 KU: keyEncipherment/dataEncipherment/keyAgreement；SAN IP:127.0.0.1）。证书链双方互验均通过（Tongsuo 日志 `depth=1 CA / depth=0 CN=tlcp-client / verify return:1`）。
+- 客户端：DataSim 3.5.6/3.5.7 TLCP 发送（transport=tlcp，verify_server=true，client_auth=true，SM2 双证书），或独立复现程序 `%TEMP%\tlcp-test-server\src\bin\tlcp-client.rs`。
+- 测试证书（`%TEMP%\tlcp-e2e`）：SM2 根 CA 签发服务端/客户端各一对「签名 + 加密」证书（签名证书 KU: digitalSignature/nonRepudiation；加密证书 KU: keyEncipherment/dataEncipherment/keyAgreement；SAN IP:127.0.0.1）。证书链双方互验均通过（Tongsuo 日志 `depth=1 CA / depth=0 CN=tlcp-client / verify return:1`）。
 
 ## 2. 缺陷清单与实测矩阵
 
@@ -52,7 +52,7 @@
 - `datasim-gpui/src/syslog/tlsutil.rs` `build_tlcp()`：固定 `with_cipher_suites(vec![[0xE0, 0x11]])`。
 - e2e 新增 **G8L**（本地 gm-tlcp 接收端，双向认证、实收明文）与 **G8N**（Tongsuo NTLS `-rev` 真实服务端，`Verification: OK` + 服务端收到并回显加密应用数据记录）。
 
-## 7. 复现脚本/日志（本机 D:\tmp）
+## 7. 复现脚本/日志（本机 %TEMP%）
 
 - `tcp-test-server\src\bin\tlcp-client.rs`：与 DataSim 相同连接器配置的最小客户端（`TLCP_SUITE=e051|e011|e053|e013` 选套件，`TLCP_GET=1` 发 GET 并尝试读响应）。
 - `tlcp_syslog_server.py`：Tongsuo `s_server -enable_ntls [-www] [-Verify 3 ...]` 包装器（保持 stdin 打开、`OPENSSL_CONF` 注入）。
