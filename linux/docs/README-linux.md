@@ -219,7 +219,7 @@ bash scripts/package-linux.sh          # 产物 dist/linux-x86_64/datasim-3.10.0
 ## 8. 交付物与 MD5（3.10.0 Linux）
 | 文件 | 大小 | MD5 |
 |---|---|---|
-| `datasim`（二进制，tar 内） | 5,103,448 B | `c1a448739deb814d0cbd684cc35857d9` |
+| `datasim`（二进制，tar 内） | 4,996,392 B | `4f5253a21d8107cba92ececf2770aa60` |
 | `datasim-3.10.0-linux-x86_64.tar.gz` | 见归档同目录 `MD5SUMS.txt` | 见归档同目录 `MD5SUMS.txt` |
 
-验收摘要：Linux `build-linux.sh` 0 error / 0 warning；`datasim selftest` 9/9；MCP local 22/22；MCP 经 daemon（HTTPS + HttpBackend）20/20；REST（TLS/鉴权/状态码/热重载/kill -9 自愈/跨进程长任务）23/23；单元测试 21 passed；Windows GUI e2e 201/201。
+验收摘要：GitHub Actions Linux release 构建成功（0 error / 0 warning，`--locked`）；`datasim selftest` 9/9 通过；本地库单元测试 66 passed（核心库）、107 passed（headless 特性）；Windows release 构建 0 warning，`--selftest-cert` 通过（ML-DSA-65 / SLH-DSA-SHA2-128s）。
