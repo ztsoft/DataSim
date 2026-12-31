@@ -31,7 +31,7 @@ mod tls;
 use api_cmd::abs_path;
 pub use api_cmd::api_command;
 pub use tls::{ensure_self_signed, ensure_self_signed_tlcp};
-use tls::{build_tls_setup, warn_plaintext_if_needed, ApiAcceptor, TlsSetup};
+use tls::{build_tls_setup, peer_cert_cn, warn_plaintext_if_needed, ApiAcceptor, TlsSetup};
 /// 握手超时：明文打 TLS 端口 / 客户端不完成握手时不长期占着任务
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(15);
 /// `--detach` 等 `run/daemon.json` 就绪的上限

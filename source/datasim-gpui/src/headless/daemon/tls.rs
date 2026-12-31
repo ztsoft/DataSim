@@ -571,7 +571,7 @@ fn build_openssl_acceptor(
 
 /// 客户端证书 subject 的 CN 属性（没有 CN 时返回 None）
 #[cfg(unix)]
-fn peer_cert_cn(cert: &openssl::x509::X509) -> Option<String> {
+pub(super) fn peer_cert_cn(cert: &openssl::x509::X509) -> Option<String> {
     use openssl::nid::Nid;
     cert.subject_name()
         .entries()
