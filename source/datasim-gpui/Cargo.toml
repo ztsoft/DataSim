@@ -1,6 +1,6 @@
 [package]
 name = "datasim-gpui"
-version = "3.9.1"
+version = "3.10.0"
 edition = "2021"
 description = "网络安全数据模拟发送工具（GPUI 界面版 / Linux 无头版）- Syslog / SNMP / Kafka"
 license = "AGPL-3.0-or-later"
@@ -65,9 +65,10 @@ cipher = { version = "0.4", features = ["alloc", "block-padding"] }
 gm-tlcp = "=0.8.1"
 gm-crypto = "0.3"
 rskafka = { version = "0.6", default-features = false, features = ["compression-gzip", "compression-snappy"] }
-# 已知依赖公告（RustSec/OSV，2026-12-25 复查，均为传递依赖、升级需上游适配）：
-# - rsa 0.9.10（RUSTSEC-2023-0071 Marvin Attack）：经 vendor/gm-tlcp 引入；当前代码不走 RSA 解密；
-# - crypto-bigint 0.5.5（RUSTSEC-2026-0387 定时变异性）：经 elliptic-curve ← gm-crypto / gm-tlcp / sm2 引入。
+# 已知依赖公告（RustSec/OSV，2026-12-31 复查，均为传递依赖、升级需上游适配）：
+# - rsa 0.9.10（RUSTSEC-2023-0071 Marvin Attack）：vendor/gm-tlcp 的 rsa 依赖已改为可选 feature（默认关闭），
+#   默认构建不再引入；仅在显式开启 gm-tlcp/rsa 或 rsa-suite 时出现，且当前代码不走 RSA 解密；
+# - crypto-bigint 0.5.5（RUSTSEC-2026-0387 定时变异性）：经 elliptic-curve ← gm-crypto / gm-tlcp / sm2 引入，仍在默认构建中。
 
 # TLCP 互通补丁（vendor/gm-tlcp-0.8.1）：CertificateVerify 改签 SM3(transcript) 摘要，
 # 与 Tongsuo NTLS 服务端互通；TlcpAcceptor 同时接受新旧两种签名约定，其余行为与原版一致。
@@ -89,9 +90,8 @@ lto = "fat"
 strip = true
 codegen-units = 1
 
-# 体积再优化：panic 直接终止进程、去掉调试断言，实测三页渲染均正常。
-# 代价：崩溃无回溯、debug_assert 失效；排查疑难问题时先改回
-#   panic = "unwind" / debug-assertions = true 再复现。
+# 保留 panic = "unwind"：崩溃仍由 main() 的 panic hook 写入 logs/panic.log（含位置）。
+# 去掉调试断言；实测三页渲染正常。排查疑难问题时先改回 debug-assertions = true 再复现。
 panic = "unwind"
 debug-assertions = false
 

@@ -49,11 +49,11 @@ DataSim 以 Rust 撰寫，面向安全營運與設備對接測試：在同一台
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../shared/images/syslog.png" width="440" alt="Syslog 傳送頁：傳輸協定 UDP / TCP / TLS / TLCP，傳送控制與訊息範本，頂部為即時指標"><br><b>Syslog 傳送</b>：UDP / TCP / TLS / TLCP（國密）四種傳輸，RFC 5424 / RFC 3164 / CEF / 華為等 28 個範本預設，自訂欄位、即時預覽與檔案資料來源（每次開始前重新讀取）；依速率傳送，可設總筆數、持續時間與訊息填滿。</td>
+<td width="50%" valign="top"><img src="../shared/images/syslog.png" width="440" alt="Syslog 傳送頁：傳輸協定 UDP / TCP / TLS / TLCP，傳送控制與訊息範本，頂部為即時指標"><br><b>Syslog 傳送</b>：UDP / TCP / TLS / TLCP（國密）四種傳輸，RFC 5424 / RFC 3164 / CEF / 華為等 28 個範本預設，自訂欄位、即時預覽與檔案資料來源（每次開始前重新讀取）；依速率傳送，可設總筆數、持續時間與訊息填滿；UDP 與 TCP 使用相同成幀規則，單筆超過 65507 位元組的訊息不傳送並告警。</td>
 <td width="50%" valign="top"><img src="../shared/images/certs.png" width="440" alt="憑證管理頁：RSA / EC / Ed25519 / SM2 / ML-DSA / SLH-DSA 演算法，國密雙憑證、PKCS#12 與 ML-KEM 金鑰產生"><br><b>憑證管理</b>：RSA / EC / Ed25519 / 國密 SM2 / 後量子 ML-DSA、SLH-DSA 自簽憑證，國密雙憑證、PKCS#12 與對稱金鑰匯出，ML-KEM 金鑰產生與自檢；自動探測本機 OpenSSL / Tongsuo，隨包提供銅鎖 8.5.0（SM2 / PQC 同一引擎）。</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../shared/images/probe.png" width="440" alt="演算法探測頁：對 HTTPS / TLS / TLCP / SSH 目標探測加密套件、憑證鏈與後量子能力"><br><b>演算法探測</b>：對 HTTPS / TLS / TLCP / SSH 目標逐項探測加密套件、憑證鏈與後量子能力（ML-KEM / ML-DSA 等），依密評與等保 2.0 口徑給出判定。</td>
+<td width="50%" valign="top"><img src="../shared/images/probe.png" width="440" alt="演算法探測頁：對 HTTPS / TLS / TLCP / SSH 目標探測加密套件、憑證鏈與後量子能力"><br><b>演算法探測</b>：對 HTTPS / TLS / TLCP / SSH 目標逐項探測加密套件、憑證鏈與後量子能力（ML-KEM / ML-DSA 等），依密評與等保 2.0 口徑給出判定；可切換完整 / 標準探測檔並限制並行數，另對 DSA、已棄用 DH 群、P-256 / Ed25519 等淘汰演算法給出獨立告警（不改變原有判定）。</td>
 <td width="50%" valign="top"><img src="../shared/images/kafka.png" width="440" alt="Kafka 生產頁：叢集連線、訊息範本、資料來源與傳送控制"><br><b>Kafka 生產</b>：依速率生產文字或 Avro（Confluent 線格式）訊息，支援 SASL 驗證、壓縮與批次；即時指標顯示已生產、速率、失敗、流量與執行時間。</td>
 </tr>
 <tr>
@@ -76,7 +76,7 @@ DataSim 以 Rust 撰寫，面向安全營運與設備對接測試：在同一台
 <table>
 <tr>
 <td width="50%" valign="top"><b>執行日誌與 AI 存取日誌</b><br>執行日誌即時寫入磁碟，支援等級篩選、搜尋與匯出 CSV；AI 存取紀錄單獨成區（時間 / 用戶端 / 呼叫端 IP / 工具 / 結果 / 耗時），密碼類參數已遮罩。</td>
-<td width="50%" valign="top"><b>認證資料保護</b><br>密碼、SNMP 團體名與認證密碼加密保存（Windows 僅目前使用者可解；Linux 為金鑰檔 + AES-256-GCM），介面清單、執行日誌與 AI 結果均不再原樣顯示。</td>
+<td width="50%" valign="top"><b>認證資料保護</b><br>密碼、SNMP 團體名與認證密碼加密保存（Windows 僅目前使用者可解；Linux 為金鑰檔 + AES-256-GCM；加密失敗拒絕儲存、不回退明文），介面清單、執行日誌與 AI 結果均不再原樣顯示。</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><b>任務管理</b><br>Syslog / SNMP Agent / Trap / Kafka 生產 / Kafka 訂閱各自獨立，可同時執行；達筆數、逾時或異常自動復位並寫入日誌。</td>

@@ -245,7 +245,7 @@ async fn run(cfg: AgentConfig, stats: Arc<Stats>, cancel: Arc<AtomicBool>) -> an
             }
         };
 
-        if msg.community != cfg.community.as_bytes() {
+        if !usm::constant_time_eq(&msg.community, cfg.community.as_bytes()) {
             // 对端给的 community 原样进日志会被用来伪造日志行：清洗控制字符并截断
             let got: String = String::from_utf8_lossy(&msg.community)
                 .chars()
@@ -533,7 +533,7 @@ fn handle_v3(
         let recv = m.usm.auth_params.clone();
         let zeroed = m.zeroed_auth(recv.len()).encode();
         match user.auth_proto.auth_param(auth_key, &zeroed) {
-            Ok(expect) if expect == recv => {}
+            Ok(expect) if usm::constant_time_eq(&expect, &recv) => {}
             _ => {
                 log_warn!("SNMP", "用户 {} 认证校验失败（来自 {peer}）", user.name);
                 return Some(build_report(m, engine_id, boots, time, "1.3.6.1.6.3.15.1.1.5.0"));

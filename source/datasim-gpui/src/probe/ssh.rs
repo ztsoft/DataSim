@@ -4,7 +4,7 @@ use std::io::{ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::time::{Duration, Instant};
 
-use super::{build_ssh_groups, eval_ssh, ssh_pqc_hits, SshReport, Verdict};
+use super::{build_ssh_groups, eval_ssh, evaluate_ssh_alarms, ssh_pqc_hits, SshReport, Verdict};
 
 fn norm_host(host: &str) -> &str {
     host.trim().trim_start_matches('[').trim_end_matches(']')
@@ -293,7 +293,14 @@ pub fn probe(host: &str, port: u16, timeout: Duration) -> Result<(SshReport, Ver
     );
     let _ = (k.comp_c2s, k.comp_s2c);
     let pqc = ssh_pqc_hits(&groups);
-    let report = SshReport { banner, groups, pqc };
+    // 「淘汰算法」告警：仅在判定前按用户口径生成，附加到报告，不参与 eval_ssh
+    let alarms = evaluate_ssh_alarms(&groups);
+    let report = SshReport {
+        banner,
+        groups,
+        pqc,
+        alarms,
+    };
     let verdict = eval_ssh(&report);
     Ok((report, verdict))
 }

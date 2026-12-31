@@ -4,30 +4,47 @@
 //! （兼容旧版明文配置）。
 //!
 //! 跨平台入口是 `crate::core::secret`：Windows 转调本模块（DPAPI），Linux/Unix 用
-//! keyfile + AES-256-GCM（`enc:kf:v1:`）。本模块非 Windows 下的 protect/unprotect 仅为
-//! 兼容保留的原文透传桩，不参与业务（业务代码一律走 `core::secret`）。
+//! keyfile + AES-256-GCM（`enc:kf:v1:`）。本模块非 Windows 下没有 DPAPI：`protect` 对非空
+//! 明文返回错误（fail-closed），`unprotect` 仅为兼容保留原文透传桩；业务代码一律走 `core::secret`。
+//!
+//! 加密失败时绝不回退为明文：`protect` 返回错误，由配置序列化层中止保存并上报。
 
 #[cfg(windows)]
 const PREFIX: &str = "enc:v1:";
 
-/// 非 Windows 兼容桩（业务代码请用 `core::secret`）
+/// 非 Windows 无 DPAPI：非空明文拒绝加密（fail-closed）；空串沿用不加密约定
 #[cfg(not(windows))]
-pub fn protect(plain: &str) -> String {
-    plain.to_string()
+pub fn protect(plain: &str) -> Result<String, String> {
+    if plain.is_empty() {
+        Ok(String::new())
+    } else {
+        Err("敏感配置字段加密失败（DPAPI 仅在 Windows 可用），已拒绝保存".to_string())
+    }
 }
 
 /// 加密一段文本；空串不处理（避免空串被加密后仍显示为非空）。
+/// 失败时返回错误（fail-closed），绝不返回明文让调用方落盘。
 #[cfg(windows)]
-pub fn protect(plain: &str) -> String {
-    if plain.is_empty() {
-        return String::new();
+pub fn protect(plain: &str) -> Result<String, String> {
+    let res = protect_sealed(plain, protect_raw);
+    if let Err(e) = &res {
+        log_dpapi_issue(e);
     }
-    match protect_raw(plain.as_bytes()) {
-        Some(cipher) => format!("{PREFIX}{}", hex(&cipher)),
-        None => {
-            log_dpapi_issue("敏感配置字段加密失败（DPAPI 不可用），本次以明文保存，请检查当前 Windows 用户环境");
-            plain.to_string()
-        }
+    res
+}
+
+/// 可注入加密实现的 fail-closed 核心逻辑（便于单测模拟 DPAPI 不可用）。
+#[cfg(windows)]
+fn protect_sealed<F>(plain: &str, seal: F) -> Result<String, String>
+where
+    F: FnOnce(&[u8]) -> Option<Vec<u8>>,
+{
+    if plain.is_empty() {
+        return Ok(String::new());
+    }
+    match seal(plain.as_bytes()) {
+        Some(cipher) => Ok(format!("{PREFIX}{}", hex(&cipher))),
+        None => Err("敏感配置字段加密失败（DPAPI 不可用），已拒绝保存；请检查当前 Windows 用户环境".to_string()),
     }
 }
 
@@ -200,7 +217,8 @@ pub mod serde_str {
     use serde::{Deserialize, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(v: &str, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&super::protect(v))
+        let enc = super::protect(v).map_err(serde::ser::Error::custom)?;
+        s.serialize_str(&enc)
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
@@ -215,12 +233,36 @@ mod tests {
 
     #[test]
     fn roundtrip() {
-        let c = protect("s3cret-口令");
+        let c = protect("s3cret-口令").expect("DPAPI 加密失败");
         assert!(c.starts_with("enc:v1:"));
         assert!(!c.contains("s3cret"));
         assert_eq!(unprotect(&c), "s3cret-口令");
         assert_eq!(unprotect("plain-text"), "plain-text");
-        assert_eq!(protect(""), "");
+        assert_eq!(protect("").expect("空串不应调用 DPAPI"), "");
         assert_eq!(unprotect("enc:v1:zzzz"), DECRYPT_FAILED);
+    }
+
+    #[test]
+    fn protect_sealed_formats_ciphertext() {
+        let c = protect_sealed("abc", |bytes| {
+            assert_eq!(bytes, b"abc");
+            Some(vec![0xde, 0xad, 0xbe, 0xef])
+        })
+        .expect("加密回调成功时应返回密文");
+        assert_eq!(c, "enc:v1:deadbeef");
+    }
+
+    #[test]
+    fn protect_sealed_fails_closed_without_leaking_plaintext() {
+        let err = protect_sealed("super-secret-口令", |_| None)
+            .expect_err("加密回调失败时必须返回错误");
+        assert!(err.contains("DPAPI"), "错误信息应说明原因: {err}");
+        assert!(err.contains("拒绝保存"), "错误信息应说明拒绝保存: {err}");
+        assert!(!err.contains("super-secret"), "错误信息不得包含明文: {err}");
+    }
+
+    #[test]
+    fn protect_sealed_skips_empty_plaintext() {
+        assert_eq!(protect_sealed("", |_| None).expect("空串应直接成功"), "");
     }
 }

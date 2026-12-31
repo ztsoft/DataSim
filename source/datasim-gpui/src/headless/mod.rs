@@ -106,10 +106,14 @@ fn selftest() -> i32 {
 
     // 3) 敏感字段加密往返
     let sample = "selftest-口令-abc";
-    let enc = crate::core::secret::protect(sample);
     let prefix = if cfg!(unix) { "enc:kf:v1:" } else { "enc:v1:" };
-    let ok = enc.starts_with(prefix) && crate::core::secret::unprotect(&enc) == sample;
-    check("敏感字段加密往返", ok, &format!("cipher={enc:.24}…"));
+    match crate::core::secret::protect(sample) {
+        Ok(enc) => {
+            let ok = enc.starts_with(prefix) && crate::core::secret::unprotect(&enc) == sample;
+            check("敏感字段加密往返", ok, &format!("cipher={enc:.24}…"));
+        }
+        Err(e) => check("敏感字段加密往返", false, &format!("加密失败：{e}")),
+    }
     // Windows DPAPI 密文在 Linux 上必须判为不可解（绝不原样当明文用）
     if cfg!(unix) {
         let bad = crate::core::secret::unprotect("enc:v1:aabbcc");

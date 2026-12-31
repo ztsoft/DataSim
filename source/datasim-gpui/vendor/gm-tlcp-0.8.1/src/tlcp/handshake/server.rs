@@ -7,6 +7,23 @@ use crate::tlcp::messages::{TlcpCertPair, TlcpClientHello, TlcpFinished, TlcpSer
 use crate::tlcp::session::{TlcpResumedSession, TlcpSessionCache, generate_session_id};
 use crate::tlcp::{TlcpCipherSuite, TlcpKeyMaterial};
 
+/// Whether a cipher suite is enabled in this build of gm-tlcp.
+fn suite_enabled(suite: &TlcpCipherSuite) -> bool {
+    let _ = suite;
+    #[cfg(not(feature = "sm9"))]
+    if suite.is_sm9() {
+        return false;
+    }
+    #[cfg(not(feature = "rsa-suite"))]
+    if matches!(
+        suite.key_exchange,
+        crate::tlcp::cipher_suite::KeyExchangeMode::Rsa
+    ) {
+        return false;
+    }
+    true
+}
+
 /// TLCP server-side handshake context
 pub struct TlcpServerHandshake {
     /// Current state
@@ -138,7 +155,9 @@ impl TlcpServerHandshake {
             if let Some(cache) = &self.session_cache {
                 if let Some(session) = cache.get(&hello.session_id).await {
                     // Validate: cipher suite must match
-                    let suite_matches = hello.cipher_suites.contains(&session.cipher_suite);
+                    let suite_matches = hello.cipher_suites.contains(&session.cipher_suite)
+                        && TlcpCipherSuite::from_id(session.cipher_suite)
+                            .is_some_and(|s| suite_enabled(&s));
                     if suite_matches {
                         self.is_resumed = true;
                         self.session_id = hello.session_id.clone();
@@ -173,7 +192,8 @@ impl TlcpServerHandshake {
         let selected = hello
             .cipher_suites
             .iter()
-            .find_map(|cs_id| TlcpCipherSuite::from_id(*cs_id));
+            .find_map(|cs_id| TlcpCipherSuite::from_id(*cs_id))
+            .filter(suite_enabled);
 
         let suite = selected
             .ok_or_else(|| TlcpError::HandshakeFailed("No supported cipher suite".to_string()))?;

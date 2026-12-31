@@ -44,6 +44,7 @@
 use crate::error::TlcpError;
 use crate::tlcp::HandshakeType;
 use crate::tlcp::constants::TLCP_ECH_PARAMS_PREFIX;
+#[cfg(feature = "rsa-suite")]
 use crate::tlcp::rsa_helpers::RsaSigner;
 use gm_crypto::sm2::{Sm2EcdhKeypair, Sm2Signer, Sm2Verifier};
 
@@ -428,6 +429,7 @@ impl TlcpServerKeyExchange {
     /// e.g. 256 for RSA-2048), NOT DER. TLCP/GB/T 38636-2020
     /// §6.4.5.4 does not wrap the RSA-SKE signature in an ASN.1
     /// envelope (this matches openHiTLS / Tongsuo master).
+    #[cfg(feature = "rsa-suite")]
     pub fn generate_rsa(
         client_random: &[u8; 32],
         server_random: &[u8; 32],

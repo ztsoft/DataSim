@@ -49,7 +49,14 @@ resolver = "2"
 
 [features]
 default = []
-rsa = ["gm-ca/rsa"]
+# RSA cipher suites (E019/E01C/E059/E05A). `rsa` additionally turns on the
+# gm-ca/rsa test helper feature; `rsa-suite` only enables the `rsa` crate
+# dependency used by `src/tlcp/rsa_helpers.rs`.
+rsa = ["gm-ca/rsa", "rsa-suite"]
+rsa-suite = ["dep:rsa"]
+# SM9 IBC / IBSDH cipher suites. Off by default: the dependency tree stays
+# free of `gm-sm9-rs` unless a caller explicitly enables this feature.
+sm9 = ["dep:gm-sm9-rs"]
 tlcp-gmssl-compat = []
 tlcp-profiles = ["gm-ca/tlcp-profiles"]
 tlcp-strict = []
@@ -91,6 +98,7 @@ version = "0.3.13"
 version = "0.1"
 features = ["pure-rust"]
 default-features = false
+optional = true
 
 [dependencies.log]
 version = "0.4"
@@ -112,6 +120,7 @@ features = [
     "pem",
 ]
 default-features = false
+optional = true
 
 [dependencies.sha2]
 version = "0.10"

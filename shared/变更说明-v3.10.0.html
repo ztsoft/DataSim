@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataSim 3.10.0 变更说明</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#10233a;--ink2:#43566d;--ink3:#7b8ba0;--line:#dde6f0;--accent:#0e6fa8;--accent-soft:#e6f3fb;--teal:#0d9488;--code-bg:#f0f4f9}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1520;--card:#142030;--ink:#e6eef8;--ink2:#b3c3d6;--ink3:#8397ae;--line:#24364a;--accent:#4cc2ff;--accent-soft:#12324a;--teal:#2dd4bf;--code-bg:#0f1b29}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 "Microsoft YaHei UI","Microsoft YaHei","Segoe UI",system-ui,sans-serif;padding:32px 16px 56px}
+.wrap{max-width:900px;margin:0 auto}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:0 0 16px}
+h1{font-size:24px;margin:0 0 4px}h1 small{font-size:14px;color:var(--ink3);font-weight:400;margin-left:8px}
+h2{font-size:17px;color:var(--accent);margin:0 0 10px}h3{font-size:14.5px;margin:14px 0 4px;color:var(--teal)}
+p{margin:6px 0}ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
+code{font-family:Consolas,"Cascadia Code",monospace;font-size:13px;background:var(--code-bg);border-radius:5px;padding:1px 5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}th,td{border-bottom:1px solid var(--line);text-align:left;padding:6px 8px;vertical-align:top}th{color:var(--ink3);font-weight:600}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--accent-soft);color:var(--accent);margin-right:6px}
+.muted{color:var(--ink3);font-size:13px}
+</style>
+</head>
+<body><div class="wrap">
+<div class="card">
+<h1>DataSim 3.10.0 变更说明<small>2026-12-31 · Windows 桌面版 + Linux 无界面版</small></h1>
+<p>本次更新围绕<strong>算法探测更灵活、发送更可靠、安全边界更明确</strong>：探测新增完整/标准两档与并发上限，并单独给出淘汰算法告警（不影响合规结论）；Syslog UDP 成帧与超长保护补齐；敏感字段加密失败拒绝保存、无界面 REST 读取超时与日志清洗加强；同时精简了不用的依赖并补齐自动化检查。原有配置与使用习惯保持兼容，直接覆盖升级即可。</p>
+</div>
+
+<div class="card">
+<h2>一、算法探测</h2>
+<ul>
+<li><span class="tag">两档模式</span>新增「完整 / 标准」两档：<b>完整档</b>（默认）保持逐协议版本逐套件枚举；<b>标准档</b>每个协议版本精选代表套件，握手更少、速度更快，仍保留服务端证书抓取与 PQC 抗量子探测。要求穷尽套件时请使用完整档。</li>
+<li><span class="tag">并发</span>TLS/TLCP 握手并发上限可配置为 1–64（默认 32），PQC 探测同受该上限约束；SSH 为单连接探测，模式与并发参数仅校验并忽略。界面、CLI（<code>--mode</code> / <code>--concurrency</code>）、MCP（<code>mode</code> / <code>concurrency</code>）均已支持，旧版 <code>probe.json</code> 自动按完整档、并发 32 兼容。</li>
+<li><span class="tag">淘汰算法告警</span>报告新增独立的淘汰算法告警区：列出 DSA、已弃用 DH 群，以及除 P-384/P-521 外的素域 ECC（如 P-256、Ed25519 等），并说明来源与范围。告警不影响密评/等保测评结论、得分与通过项；SM2 继续保持国密合规加分、不误报。配对密码（SM9 等）不在探测范围；TLS 1.2 及以下的 ECDHE 套件本身不绑定曲线，DHE 位长也不能仅凭套件名判定，具体以报告范围说明为准。</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>二、发送与数据质量</h2>
+<ul>
+<li><span class="tag">Syslog UDP</span>UDP 现在与 TCP/TLS 一样应用换行 / 八位组计数成帧与填充设置；单条 UDP 报文超过 65507 字节上限时不再发送，计入失败并输出明确告警，不会悄悄截断数据。</li>
+<li>修复流式发送时随机源在每批重复初始化的问题（改为每条连接只初始化一次），提升模板随机变量的随机质量。</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>三、安全加固</h2>
+<ul>
+<li><span class="tag">凭据保护</span>敏感配置字段（口令、SNMP 团体名/认证口令等）加密失败时，现在会<strong>拒绝保存并提示原因</strong>，不会回退为明文落盘；历史明文配置仍可正常读取。Windows（DPAPI 与 Linux keyfile）行为一致。</li>
+<li><span class="tag">时序防护</span>SNMP 团体名与 SNMPv3 报文认证校验改为常量时间比较，降低时序侧信道风险；功能、错误码与日志行为不变。</li>
+<li><span class="tag">REST API</span>Linux 无界面版的每条连接为「读取请求头 + 请求体」设置 15 秒总时限，超时返回 HTTP 408（<code>request_timeout</code>）；该时限只限制读取，不影响工具执行（最长 150 秒）与响应写回。</li>
+<li><span class="tag">日志</span>运行日志除控制字符外，还会安全替换 Unicode 行分隔符（U+2028/U+2029）为空格、双向控制字符为 <code>?</code>，防止日志伪造或显示覆盖。</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>四、依赖精简与工程质量</h2>
+<ul>
+<li><span class="tag">依赖</span>内置 TLCP 库的 SM9 配对密码与 rsa 0.9 依赖改为可选，默认构建不再引入未使用的 SM9 库与 rsa 0.9（RustSec 提示的 Marvin Attack 风险退出默认构建）；数据面 TLCP 仍使用既有 SM2 套件。确需 RSA/SM9 能力时可由构建者显式开启对应 feature。</li>
+<li><span class="tag">一致性</span>CLI、MCP 与界面使用说明的探测参数描述统一抽取为共享规格，并加入自动化一致性测试，避免三处默认值/取值范围漂移；新增版本号、更新记录、README 下载表、MD5 清单与归档包结构的一致性检查脚本。</li>
+<li>CI 增补文档/交付物一致性校验、Windows 核心库单元测试，以及不阻断构建的格式与静态检查参考项；补充探测、Syslog 成帧、模板、SNMP、日志清洗、REST 读取超时等纯逻辑单测。</li>
+<li>拆分多个超长源文件为职责子模块，保持公开接口与行为不变，便于后续维护与测试。</li>
+</ul>
+<p class="muted">未包含：证书生成默认算法不变（EC 仍支持 P-256 / P-384 / P-521 等，SM2 仍用于国密场景）；淘汰算法仅告警，不改动既有合规判定口径。</p>
+</div>
+
+<div class="card">
+<h2>五、交付包与校验</h2>
+<p>两种形态各打一个完整包（均内含本变更说明）：Windows 为 <code>DataSim-3.10.0-Windows-x64.zip</code>，Linux 为 <code>datasim-3.10.0-linux-x86_64.tar.gz</code>。压缩包本身的 MD5 见 GitHub Release 页面与仓库根 <code>MD5SUMS.txt</code>；包内主要文件如下。</p>
+<ul>
+<li><b>Windows 完整包</b>：<code>datasim-gpui.exe</code>、<code>使用说明.html</code>、<code>变更说明-v3.10.0.html</code>、<code>LICENSE</code>、<code>tools\tongsuo\</code>（铜锁 8.5.0：openssl.exe、tongsuo.exe、libssl / libcrypto 等）以及包内 <code>MD5SUMS.txt</code>。</li>
+<li><b>Linux 完整包</b>：<code>datasim</code>、<code>install.sh</code>、<code>systemd/datasim.service</code>、<code>systemd/datasim-user.service</code>、<code>使用说明.html</code>、<code>README.md</code>、<code>变更说明-v3.10.0.html</code>、<code>LICENSE</code> 以及包内 <code>MD5SUMS.txt</code>。</li>
+</ul>
+<p class="muted">各文件大小与 MD5 以包内 <code>MD5SUMS.txt</code>、仓库根 <code>MD5SUMS.txt</code> 与 GitHub Release 页面为准。</p>
+<p class="muted">升级提示：Windows 版解压完整包后直接覆盖 <code>datasim-gpui.exe</code>（<code>tools\tongsuo\</code> 与 exe 保持相对位置即可优先使用铜锁引擎），配置与证书库原样可用；旧版 <code>probe.json</code> 缺少新字段时自动取默认值。Linux 版解压后 <code>sudo bash install.sh</code> 安装（需系统自带 <code>libssl.so.3</code>）。</p>
+</div>
+</div></body></html>

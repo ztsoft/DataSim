@@ -176,6 +176,10 @@ pub struct ProbeState {
     /// 仅 HTTPS：SNI / 主机名（空则用 host）
     pub sni: String,
     pub timeout_ms: u64,
+    /// 探测档位：full（完整，默认）/ standard（标准，精选套件）
+    pub mode: crate::probe::ProbeMode,
+    /// 并发握手上限（1..=64，默认 32）
+    pub concurrency: usize,
     pub running: bool,
     pub slot: Arc<Mutex<Option<Result<crate::probe::ProbeReport, String>>>>,
     pub report: Option<crate::probe::ProbeReport>,
@@ -192,6 +196,46 @@ pub struct ProbeFile {
     pub port: u16,
     pub sni: String,
     pub timeout_ms: u64,
+    /// 探测档位：full（默认，完整）/ standard（标准，精选套件）
+    #[serde(default = "default_probe_mode", deserialize_with = "de_probe_mode")]
+    pub mode: String,
+    /// 并发握手上限（1..=64，默认 32；0/非法值回退 32，超出上限 clamp 到 64）
+    #[serde(default = "default_probe_concurrency", deserialize_with = "de_probe_concurrency")]
+    pub concurrency: usize,
+}
+
+fn default_probe_mode() -> String {
+    "full".to_string()
+}
+
+fn default_probe_concurrency() -> usize {
+    crate::probe::DEFAULT_CONCURRENCY
+}
+
+/// 宽容反序列化：旧 probe.json 缺字段走默认；非法 mode 回退 full（避免整个配置文件反序列化失败）
+fn de_probe_mode<'de, D>(d: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let v = <serde_json::Value as serde::Deserialize>::deserialize(d)?;
+    let raw = v.as_str().unwrap_or("").trim().to_ascii_lowercase();
+    Ok(match raw.as_str() {
+        "standard" => "standard".to_string(),
+        _ => "full".to_string(),
+    })
+}
+
+/// 宽容反序列化：0 / 负数 / 非数字回退默认 32；超出 1..=64 的值 clamp 到边界
+fn de_probe_concurrency<'de, D>(d: D) -> Result<usize, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let v = <serde_json::Value as serde::Deserialize>::deserialize(d)?;
+    let n = v
+        .as_u64()
+        .and_then(|x| usize::try_from(x).ok())
+        .unwrap_or(0);
+    Ok(crate::probe::normalize_concurrency(n))
 }
 
 impl Default for ProbeFile {
@@ -202,6 +246,8 @@ impl Default for ProbeFile {
             port: 443,
             sni: String::new(),
             timeout_ms: 2500,
+            mode: default_probe_mode(),
+            concurrency: default_probe_concurrency(),
         }
     }
 }
@@ -214,6 +260,8 @@ impl ProbeFile {
             port: s.port,
             sni: s.sni.clone(),
             timeout_ms: s.timeout_ms,
+            mode: s.mode.as_str().to_string(),
+            concurrency: crate::probe::normalize_concurrency(s.concurrency),
         }
     }
 }
@@ -243,6 +291,8 @@ impl Default for ProbeState {
             port,
             sni: f.sni,
             timeout_ms,
+            mode: crate::probe::ProbeMode::from_config(&f.mode),
+            concurrency: crate::probe::normalize_concurrency(f.concurrency),
             running: false,
             slot: Arc::new(Mutex::new(None)),
             report: None,
@@ -1336,5 +1386,101 @@ impl Default for SyslogState {
             cert_loaded: false,
             msg: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod probe_config_tests {
+    use super::*;
+    use crate::probe::{ProbeMode, DEFAULT_CONCURRENCY, MAX_CONCURRENCY};
+
+    #[test]
+    fn legacy_probe_json_defaults_to_full_and_32() {
+        // 旧版 probe.json：没有 mode / concurrency 字段
+        let old = r#"{"tab":1,"host":"10.0.0.1","port":22,"sni":"","timeout_ms":3000}"#;
+        let f: ProbeFile = serde_json::from_str(old).unwrap();
+        assert_eq!(f.tab, 1);
+        assert_eq!(f.host, "10.0.0.1");
+        assert_eq!(f.port, 22);
+        assert_eq!(f.timeout_ms, 3000);
+        assert_eq!(f.mode, "full");
+        assert_eq!(f.concurrency, DEFAULT_CONCURRENCY);
+        assert_eq!(DEFAULT_CONCURRENCY, 32);
+        assert_eq!(MAX_CONCURRENCY, 64);
+        // 空对象也走默认
+        let e: ProbeFile = serde_json::from_str("{}").unwrap();
+        assert_eq!(e.mode, "full");
+        assert_eq!(e.concurrency, 32);
+    }
+
+    #[test]
+    fn probe_json_mode_and_concurrency_are_lenient_and_clamped() {
+        let s = r#"{"mode":" Standard ","concurrency":1000}"#;
+        let f: ProbeFile = serde_json::from_str(s).unwrap();
+        assert_eq!(f.mode, "standard");
+        assert_eq!(f.concurrency, 64);
+        let f: ProbeFile = serde_json::from_str(r#"{"mode":"bogus","concurrency":0}"#).unwrap();
+        assert_eq!(f.mode, "full");
+        assert_eq!(f.concurrency, DEFAULT_CONCURRENCY);
+        let f: ProbeFile = serde_json::from_str(r#"{"mode":123,"concurrency":"8"}"#).unwrap();
+        assert_eq!(f.mode, "full");
+        assert_eq!(f.concurrency, DEFAULT_CONCURRENCY);
+        let f: ProbeFile = serde_json::from_str(r#"{"mode":"standard","concurrency":-5}"#).unwrap();
+        assert_eq!(f.mode, "standard");
+        assert_eq!(f.concurrency, DEFAULT_CONCURRENCY);
+        let f: ProbeFile = serde_json::from_str(r#"{"mode":"full","concurrency":7}"#).unwrap();
+        assert_eq!(f.mode, "full");
+        assert_eq!(f.concurrency, 7);
+        // 序列化字段齐全且可往返
+        let text = serde_json::to_string(&f).unwrap();
+        assert!(text.contains("\"mode\":\"full\""));
+        assert!(text.contains("\"concurrency\":7"));
+        let back: ProbeFile = serde_json::from_str(&text).unwrap();
+        assert_eq!(back.mode, "full");
+        assert_eq!(back.concurrency, 7);
+    }
+
+    #[test]
+    fn probe_state_from_file_and_from_state_roundtrip() {
+        let f: ProbeFile = serde_json::from_str(r#"{"tab":0,"host":"example.com","port":443,"sni":"example.com","timeout_ms":2500,"mode":"standard","concurrency":12}"#).unwrap();
+        let st = ProbeState {
+            tab: f.tab,
+            host: f.host.clone(),
+            port: f.port,
+            sni: f.sni.clone(),
+            timeout_ms: f.timeout_ms,
+            mode: ProbeMode::from_config(&f.mode),
+            concurrency: crate::probe::normalize_concurrency(f.concurrency),
+            running: false,
+            slot: Arc::new(Mutex::new(None)),
+            report: None,
+            summary: String::new(),
+        };
+        assert_eq!(st.mode, ProbeMode::Standard);
+        assert_eq!(st.concurrency, 12);
+        let back = ProbeFile::from_state(&st);
+        assert_eq!(back.mode, "standard");
+        assert_eq!(back.concurrency, 12);
+        // 运行态并发非法时保存会 clamp/回退默认
+        let mut st2 = ProbeState {
+            tab: 0,
+            host: "h".into(),
+            port: 443,
+            sni: String::new(),
+            timeout_ms: 2500,
+            mode: ProbeMode::Full,
+            concurrency: 999,
+            running: false,
+            slot: Arc::new(Mutex::new(None)),
+            report: None,
+            summary: String::new(),
+        };
+        assert_eq!(ProbeFile::from_state(&st2).concurrency, 64);
+        st2.concurrency = 0;
+        assert_eq!(ProbeFile::from_state(&st2).concurrency, 32);
+        // 默认配置为 full / 32
+        let d = ProbeFile::default();
+        assert_eq!(d.mode, "full");
+        assert_eq!(d.concurrency, 32);
     }
 }

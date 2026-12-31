@@ -43,6 +43,7 @@ pub struct TlcpHandshake {
     /// state machine reads SKE after emitting CKE — the only KEX
     /// mode with this ordering).
     #[cfg_attr(feature = "tlcp-gmssl-compat", allow(dead_code))]
+    #[cfg(feature = "sm9")]
     pub ibsdh_initiator_state: Option<gm_sm9_rs::key_exchange::InitiatorState>,
     /// **R-4.2**: R_A wire bytes (65-byte uncompressed G1 point)
     /// sent in the IBSDH CKE. Used in step 5 to verify the server's
@@ -50,6 +51,7 @@ pub struct TlcpHandshake {
     /// `ibsdh_initiator_state.r_a_point` because that field is
     /// private in gm-sm9-rs 0.1.1.)
     #[cfg_attr(feature = "tlcp-gmssl-compat", allow(dead_code))]
+    #[cfg(feature = "sm9")]
     pub ibsdh_ra_wire: Option<Vec<u8>>,
     /// **R-4.2**: PMS placeholder / pending PMS for SM9 IBSDH.
     /// `None` between CKE emit (step 7.5) and SKE verify (step 5);
@@ -100,7 +102,9 @@ impl TlcpHandshake {
                 TLS_ECC_SM4_GCM_SM3,
                 TLS_ECC_SM4_CBC_SM3,
             ],
+            #[cfg(feature = "sm9")]
             ibsdh_initiator_state: None,
+            #[cfg(feature = "sm9")]
             ibsdh_ra_wire: None,
             pending_pms: None,
         })
@@ -136,7 +140,9 @@ impl TlcpHandshake {
                 TLS_ECC_SM4_GCM_SM3,
                 TLS_ECC_SM4_CBC_SM3,
             ],
+            #[cfg(feature = "sm9")]
             ibsdh_initiator_state: None,
+            #[cfg(feature = "sm9")]
             ibsdh_ra_wire: None,
             pending_pms: None,
         })

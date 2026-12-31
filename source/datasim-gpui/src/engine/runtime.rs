@@ -36,7 +36,8 @@ pub fn validate_syslog_cfg(
     }
     check_pad_to(cfg.pad_to, "补齐字节数")?;
     // frame() 会在报文后追加帧头（Newline 追加 1 字节；OctetCounting 追加 "<len> " 前缀，最长 6 字节）。
-    // 流式发送（TCP/TLS/TLCP）下 pad_to 与帧头合计不得超过 IPv4/UDP 单包上限 65507 字节；UDP 不套 frame()，不受此限。
+    // 流式发送（TCP/TLS/TLCP）下 pad_to 与帧头合计不得超过 IPv4/UDP 单包上限 65507 字节；
+    // UDP 同样会成帧，pad_to 由发送端按帧格式封顶（Newline 65506 / OctetCounting 65501），仍可配置到 65507 并保证数据报不超限。
     if cfg.pad_to > 0 && !matches!(cfg.transport, crate::syslog::Transport::Udp) {
         let extra = match cfg.framing {
             crate::syslog::Framing::Newline => 1usize,
@@ -1000,12 +1001,24 @@ impl Engine {
         }
         let port = self.probe.port;
         let timeout = self.probe.timeout_ms.clamp(200, 30000);
+        let mode = self.probe.mode;
+        let concurrency = crate::probe::normalize_concurrency(self.probe.concurrency);
         let tab = self.probe.tab;
         let sni = self.probe.sni.clone();
         let slot = self.probe.slot.clone();
         self.probe.running = true;
         self.probe.report = None;
-        self.probe.summary = format!("正在探测 {}:{} …", host, port);
+        self.probe.summary = if tab == 1 {
+            format!("正在探测 {}:{} …（SSH 单连接；mode/concurrency 仅对 TLS 生效）", host, port)
+        } else {
+            format!(
+                "正在探测 {}:{} …（{}档，并发 {}）",
+                host,
+                port,
+                mode.label(),
+                concurrency
+            )
+        };
         let host2 = host.clone();
         let target = format!("{}:{}", host, port);
         let _guard = crate::engine::tokiort().enter();
@@ -1014,9 +1027,16 @@ impl Engine {
             async move {
                 let res = tokio::task::spawn_blocking(move || {
                     if tab == 1 {
-                        crate::probe::probe_ssh(&host2, port, timeout)
+                        crate::probe::probe_ssh_with_options(&host2, port, timeout, mode, concurrency)
                     } else {
-                        crate::probe::probe_tls(&host2, port, &sni, timeout)
+                        crate::probe::probe_tls_with_options(
+                            &host2,
+                            port,
+                            &sni,
+                            timeout,
+                            mode,
+                            concurrency,
+                        )
                     }
                 })
                 .await;

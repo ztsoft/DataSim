@@ -615,7 +615,7 @@ impl App {
             (
                 "radio-tower",
                 "Syslog",
-                "UDP / TCP / TLS / TLCP 四种传输，源 IP 可绑定本机地址，令牌桶限速精确到 1 条/秒。内置 30 条样本：标准协议（RFC 5424/3164）、安全设备、网络设备、安全告警、主机终端、日志平台，以及 8 家国内厂商（深信服 AF/AC、绿盟、天融信、启明星辰、山石、安恒、奇安信）。",
+                "UDP / TCP / TLS / TLCP 四种传输，源 IP 可绑定本机地址，令牌桶限速精确到 1 条/秒。UDP 与流式传输同样应用换行 / 八位组计数成帧与填充设置；单条 UDP 报文超过 65507 字节上限（填充也按帧格式封顶）时不再发送，计入失败并输出告警，不会截断数据。内置 30 条样本：标准协议（RFC 5424/3164）、安全设备、网络设备、安全告警、主机终端、日志平台，以及 8 家国内厂商（深信服 AF/AC、绿盟、天融信、启明星辰、山石、安恒、奇安信）。",
             ),
             (
                 "radar",
@@ -625,7 +625,7 @@ impl App {
             (
                 "search",
                 "算法探测",
-                "对端服务器加密能力体检：HTTPS/TLS 逐协议版本（SSL 3.0 / TLS 1.0 / 1.1 / 1.2 / 1.3 / TLCP）与逐套件主动握手枚举，抓取服务端证书，并探测 PQC 抗量子能力（ML-KEM / Kyber 混合密钥交换组、ML-DSA 签名证书）；SSH 读取 banner 与 KEXINIT 全量算法清单（不登录、不认证），识别国密与 mlkem / sntrup / ml-dsa 等抗量子算法。结论按等保 2.0 三级（GB/T 22239-2019 8.1.2.2 通信传输）与密评三级（GB/T 39786-2021 8.2 网络和通信安全）逐条对照测评项（符合 / 部分符合 / 不符合 / 不适用），给出总体结论（符合 / 基本符合 / 不符合）、差距项与通过项，可复制结果或导出 CSV。注意：TLCP 属于 TLS 层的国密协议，SSH 协议不使用 TLS/TLCP；PQC 为能力加分项，不改变合规判定。",
+                crate::core::param_specs::probe_help_page_desc(),
             ),
             (
                 "database",
@@ -650,12 +650,12 @@ impl App {
             (
                 "bot",
                 "AI 访问",
-                "在「AI 访问」页打开「允许 AI 客户端访问」后，本机的 AI 客户端可通过 MCP（stdio）调用 datasim-gpui.exe --mcp。默认开启：每次启动程序时由「启动时默认开启」选项（默认开，settings.json 的 ai_access_default）自动把总开关打开，无需每次手动设置；关闭时协议握手与工具清单仍可用，但每次调用返回「AI 访问已关闭」；总开关是安全边界，只能在界面开启（MCP 不能自行开启）。只读工具 10 个：get_overview、get_syslog_status、get_kafka_status、get_kafka_consume_status、get_snmp_status、get_config、list_logs、list_certs、list_samples、list_mib。操作工具 27 个：启停 5 类任务（syslog、SNMP Agent、SNMP Trap、Kafka 生产与订阅，共 10 个）、clear_kafka_consume、snmp_query（全部参数，可 exportPath 导出 CSV）、probe_tls / probe_ssh（算法探测与等保/密评测评项，可 exportPath 导出 CSV）、generate_cert（证书页全部参数）、delete_cert、export_cert、generate_kem、set_cert_engine（重新探测 / 使用指定引擎）、export_logs（日志导出 CSV）、patch_config（8 段配置全字段：syslog / snmp_agent / snmp_trap / snmp_get / kafka / kafka_consume / probe / certs），random_oids、import_oids、export_oids、upsert_oid、delete_oid、clear_oids（SNMP Agent 的 OID 条目管理）——写操作由界面进程执行，需要 DataSim 窗口正在运行。每次调用（含 initialize）都记入 data\\config\\mcp_access.jsonl（含调用端 IP、口令类参数打码 ***），并统一在「运行日志」页下方「AI 访问日志」框展示（上方「运行日志」框显示系统与任务日志；同时写入运行日志，来源列 MCP）。页面提供复制提示词、复制 MCP 配置 JSON 与复制启动命令（按钮下方附用途说明）。",
+                "在「AI 访问」页打开「允许 AI 客户端访问」后，本机的 AI 客户端可通过 MCP（stdio）调用 datasim-gpui.exe --mcp。默认开启：每次启动程序时由「启动时默认开启」选项（默认开，settings.json 的 ai_access_default）自动把总开关打开，无需每次手动设置；关闭时协议握手与工具清单仍可用，但每次调用返回「AI 访问已关闭」；总开关是安全边界，只能在界面开启（MCP 不能自行开启）。只读工具 10 个：get_overview、get_syslog_status、get_kafka_status、get_kafka_consume_status、get_snmp_status、get_config、list_logs、list_certs、list_samples、list_mib。操作工具 27 个：启停 5 类任务（syslog、SNMP Agent、SNMP Trap、Kafka 生产与订阅，共 10 个）、clear_kafka_consume、snmp_query（全部参数，可 exportPath 导出 CSV）、probe_tls / probe_ssh（算法探测，支持 mode=full|standard 与 concurrency 1~64；含等保/密评测评项与独立淘汰算法告警，可 exportPath 导出 CSV）、generate_cert（证书页全部参数）、delete_cert、export_cert、generate_kem、set_cert_engine（重新探测 / 使用指定引擎）、export_logs（日志导出 CSV）、patch_config（8 段配置全字段：syslog / snmp_agent / snmp_trap / snmp_get / kafka / kafka_consume / probe / certs），random_oids、import_oids、export_oids、upsert_oid、delete_oid、clear_oids（SNMP Agent 的 OID 条目管理）——写操作由界面进程执行，需要 DataSim 窗口正在运行。每次调用（含 initialize）都记入 data\\config\\mcp_access.jsonl（含调用端 IP、口令类参数打码 ***），并统一在「运行日志」页下方「AI 访问日志」框展示（上方「运行日志」框显示系统与任务日志；同时写入运行日志，来源列 MCP）。页面提供复制提示词、复制 MCP 配置 JSON 与复制启动命令（按钮下方附用途说明）。",
             ),
             (
                 "save",
                 "配置保存与 MCP 统一规格",
-                "8 份模块配置（syslog、snmp_agent、snmp_trap、snmp_get、kafka、kafka_consume、probe、certs）均可通过页面右上角「保存配置」写入 data\\config\\<模块>.json（原子写入 + .bak 备份），启动自动恢复，保存后弹出成功/失败提示并写入运行日志；MCP 用 patch_config 修改保存、用 get_config 读取（团体名/口令打码 ***）。所有模块功能都有对应 MCP 工具：启停、SNMP 查询、算法探测、证书生成/导出/删除/KEM、引擎重新探测与切换、OID 管理、Kafka 订阅查看与清空、运行日志查询与导出；复制/预览/刷新等界面辅助动作由工具返回的数据等价覆盖。",
+                "8 份模块配置（syslog、snmp_agent、snmp_trap、snmp_get、kafka、kafka_consume、probe、certs）均可通过页面右上角「保存配置」写入 data\\config\\<模块>.json（原子写入 + .bak 备份），启动自动恢复，保存后弹出成功/失败提示并写入运行日志；敏感字段（口令、团体名等）加密失败时拒绝保存并提示原因，不会回退为明文落盘（历史明文配置仍可读取）。MCP 用 patch_config 修改保存、用 get_config 读取（团体名/口令打码 ***）。所有模块功能都有对应 MCP 工具：启停、SNMP 查询、算法探测、证书生成/导出/删除/KEM、引擎重新探测与切换、OID 管理、Kafka 订阅查看与清空、运行日志查询与导出；复制/预览/刷新等界面辅助动作由工具返回的数据等价覆盖。",
             ),
         ];
         let mut col = div()

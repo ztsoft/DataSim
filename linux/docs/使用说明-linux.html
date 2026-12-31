@@ -123,7 +123,7 @@ datasim kafka produce start|stop|status ; kafka consume start|stop|status|show|c
 datasim snmp agent start|stop|status ; snmp trap send ; snmp get|walk --target IP --port 161 --version 2c|3 … --oid OID
 datasim cert list|generate|delete|export ; cert engine list|probe|set
 datasim oid list|random|import|export|upsert|delete|clear ; kem generate --algo ml-kem-768 --name N
-datasim probe tls|ssh --target host:port [--json]
+datasim probe tls|ssh --target host:port [--mode full|standard] [--concurrency 1..64] [--json]
 datasim monitor show [--watch] | history | export --csv F | alerts
 datasim api info | api tls status|self-signed|use|set|reload</pre>
 <table>
@@ -135,6 +135,7 @@ datasim api info | api tls status|self-signed|use|set|reload</pre>
 <tr><td>退出码</td><td><span class="k">0</span> 成功 ｜ <span class="y">1</span> 参数/校验错 ｜ <span class="r">2</span> 执行失败或 HTTP 错 ｜ <span class="y">3</span> 连不上 daemon</td></tr>
 </table>
 <p class="sub">口令不落 shell 历史：<code>--community/--auth-pass/--priv-pass/--p12-password</code> 支持 <code>@env:VAR</code>、<code>@file:path</code>、<code>@stdin</code>。</p>
+<p class="sub"><b>算法探测</b>：<code>probe tls</code> 的 <code>--mode full|standard</code>（默认 <code>full</code>；<code>standard</code> 每个协议版本精选代表套件、握手更少，仍保留证书抓取与 PQC 探测）与 <code>--concurrency N</code>（1–64，默认 32，PQC 同受上限）；<code>probe ssh</code> 为单连接探测，这两项仅校验并忽略。报告新增「淘汰算法告警」（DSA、已弃用 DH 群、除 P-384/P-521 外的素域 ECC，如 P-256/Ed25519 等），仅作附加提示，不改变密评/等保结论；SM2 不误报，配对密码（SM9 等）不在探测范围。运行日志中的换行、U+2028/U+2029 与双向控制字符会被安全替换。</p>
 </section>
 
 <section id="monitor">
@@ -187,7 +188,7 @@ curl --cacert $CA -H "Authorization: Bearer $TOKEN" https://127.0.0.1:18765/api/
 curl --cacert $CA -H "Authorization: Bearer $TOKEN" -X POST -d '{}' https://127.0.0.1:18765/api/v1/tools/start_syslog
 curl --cacert $CA -H "Authorization: Bearer $TOKEN" -X PATCH -d '{"target_ip":"10.0.0.5","target_port":514,"eps":100}' \
      https://127.0.0.1:18765/api/v1/config/syslog</pre>
-<p class="sub">状态码：200（业务失败仍是 200 + <code>isError:true</code>）/ 400 / 401 / 403 / 404 / 405 / 413（体 &gt;1MiB）/ 431 / 500；错误信封 <code>{"error":{"code","message"}}</code>；单请求单连接（<code>Connection: close</code>）。</p>
+<p class="sub">状态码：200（业务失败仍是 200 + <code>isError:true</code>）/ 400 / 401 / 403 / 404 / 405 / 408（读取请求超时 <code>request_timeout</code>）/ 413（体 &gt;1MiB）/ 431 / 500；错误信封 <code>{"error":{"code","message"}}</code>；单请求单连接（<code>Connection: close</code>）。每条连接读取请求头与请求体的总时限为 15 秒，超时返回 408；只限制读取，不限制工具执行（最长 150 秒）与响应写回。</p>
 </section>
 
 <section id="deploy">
@@ -216,11 +217,11 @@ systemctl --user enable --now datasim</pre>
 <section id="diff">
 <h2>与 Windows 版（GPUI）的差异</h2>
 <table>
-<tr><th>项</th><th>Windows 3.9.1</th><th>Linux 无界面版 3.9.1</th></tr>
+<tr><th>项</th><th>Windows 3.10.0</th><th>Linux 无界面版 3.10.0</th></tr>
 <tr><td>界面</td><td>GPUI 桌面窗口</td><td>CLI + MCP + HTTPS REST</td></tr>
 <tr><td>运行态宿主</td><td>GUI 进程（<code>--mcp</code> 走文件桥）</td><td><code>datasim daemon</code>（<code>--local</code> 进程内兜底）</td></tr>
 <tr><td>MCP 工具</td><td>37</td><td>39（+ <code>monitor_current</code>、<code>monitor_history</code>）</td></tr>
-<tr><td>敏感字段加密</td><td>DPAPI <code>enc:v1:</code></td><td>keyfile AES-256-GCM <code>enc:kf:v1:</code>（互不通用，解不开显示占位符）</td></tr>
+<tr><td>敏感字段加密</td><td>DPAPI <code>enc:v1:</code></td><td>keyfile AES-256-GCM <code>enc:kf:v1:</code>（互不通用，解不开显示占位符）；两平台加密失败均拒绝保存并提示，不再明文落盘（历史明文仍可读）</td></tr>
 <tr><td>持续监控</td><td>—</td><td>CPU/内存/磁盘/网络/自身；CSV + 告警</td></tr>
 <tr><td>配置段</td><td>8 段</td><td>+ <code>monitor</code>、<code>api</code></td></tr>
 <tr><td>数据根</td><td>exe 同级 <code>data/</code> <code>logs/</code></td><td><code>$DATASIM_HOME/{data,logs,run,pki}</code></td></tr>

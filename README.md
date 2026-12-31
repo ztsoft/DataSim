@@ -49,11 +49,11 @@ DataSim 用 Rust 编写，面向安全运营与设备对接测试：在一台机
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="shared/images/syslog.png" width="440" alt="Syslog 发送页：传输协议 UDP / TCP / TLS / TLCP，发送控制与报文模板，顶部为实时指标"><br><b>Syslog 发送</b>：UDP / TCP / TLS / TLCP（国密）四种传输，RFC 5424 / RFC 3164 / CEF / 华为等 28 个模板预设，自定义字段、实时预览与文件数据源（每次开始前重新读取）；按速率发送，可设总条数、持续时长与报文填充。</td>
+<td width="50%" valign="top"><img src="shared/images/syslog.png" width="440" alt="Syslog 发送页：传输协议 UDP / TCP / TLS / TLCP，发送控制与报文模板，顶部为实时指标"><br><b>Syslog 发送</b>：UDP / TCP / TLS / TLCP（国密）四种传输，RFC 5424 / RFC 3164 / CEF / 华为等 28 个模板预设，自定义字段、实时预览与文件数据源（每次开始前重新读取）；按速率发送，可设总条数、持续时长与报文填充；UDP 与 TCP 使用相同成帧规则，单条超过 65507 字节的报文不发送并告警。</td>
 <td width="50%" valign="top"><img src="shared/images/certs.png" width="440" alt="证书管理页：RSA / EC / Ed25519 / SM2 / ML-DSA / SLH-DSA 算法，国密双证书、PKCS#12 与 ML-KEM 密钥生成"><br><b>证书管理</b>：RSA / EC / Ed25519 / 国密 SM2 / 后量子 ML-DSA、SLH-DSA 自签证书，国密双证书、PKCS#12 与对称密钥导出，ML-KEM 密钥生成与自检；自动探测本机 OpenSSL / Tongsuo，随包提供铜锁 8.5.0（SM2 / PQC 同引擎）。</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="shared/images/probe.png" width="440" alt="算法探测页：对 HTTPS / TLS / TLCP / SSH 目标探测加密套件、证书链与后量子能力"><br><b>算法探测</b>：对 HTTPS / TLS / TLCP / SSH 目标逐项探测加密套件、证书链与后量子能力（ML-KEM / ML-DSA 等），按密评与等保 2.0 口径给出判定。</td>
+<td width="50%" valign="top"><img src="shared/images/probe.png" width="440" alt="算法探测页：对 HTTPS / TLS / TLCP / SSH 目标探测加密套件、证书链与后量子能力"><br><b>算法探测</b>：对 HTTPS / TLS / TLCP / SSH 目标逐项探测加密套件、证书链与后量子能力（ML-KEM / ML-DSA 等），按密评与等保 2.0 口径给出判定；可切换全量 / 标准探测档并限制并发，另对 DSA、已弃用 DH 群、P-256 / Ed25519 等淘汰算法给出独立告警（不改变原有判定）。</td>
 <td width="50%" valign="top"><img src="shared/images/kafka.png" width="440" alt="Kafka 生产页：集群连接、消息模板、数据来源与发送控制"><br><b>Kafka 生产</b>：按速率生产文本或 Avro（Confluent 线格式）消息，支持 SASL 认证、压缩与批量；实时指标显示已生产、速率、失败、流量与运行时长。</td>
 </tr>
 <tr>
@@ -76,7 +76,7 @@ DataSim 用 Rust 编写，面向安全运营与设备对接测试：在一台机
 <table>
 <tr>
 <td width="50%" valign="top"><b>运行日志与 AI 访问日志</b><br>运行日志实时落盘，支持级别过滤、搜索与导出 CSV；AI 访问记录单独成区（时间 / 客户端 / 调用端 IP / 工具 / 结果 / 耗时），口令类参数已打码。</td>
-<td width="50%" valign="top"><b>凭据保护</b><br>口令、SNMP 团体名与认证口令加密保存（Windows 仅当前用户可解；Linux 为密钥文件 + AES-256-GCM），界面列表、运行日志与 AI 结果均不再原样显示。</td>
+<td width="50%" valign="top"><b>凭据保护</b><br>口令、SNMP 团体名与认证口令加密保存（Windows 仅当前用户可解；Linux 为密钥文件 + AES-256-GCM；加密失败拒绝保存、不回退明文），界面列表、运行日志与 AI 结果均不再原样显示。</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><b>任务管理</b><br>Syslog / SNMP Agent / Trap / Kafka 生产 / Kafka 订阅各自独立，可同时运行；发满条数、到时或异常自动复位并写日志。</td>

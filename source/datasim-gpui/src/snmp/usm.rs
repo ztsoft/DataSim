@@ -90,6 +90,21 @@ impl AuthProto {
     }
 }
 
+/// 常量时间字节比较：用于 community、SNMPv3 HMAC 等秘密值的校验。
+///
+/// 长度不同直接返回 false（长度本身不是秘密），长度相同时遍历全部字节后再判定，
+/// 避免因前缀匹配长度不同而提前返回造成计时侧信道。
+pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for i in 0..a.len() {
+        diff |= a[i] ^ b[i];
+    }
+    std::hint::black_box(diff) == 0
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PrivProto {
     None,
@@ -301,5 +316,39 @@ pub fn decrypt(
             };
             Ok(buf)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::constant_time_eq;
+
+    #[test]
+    fn constant_time_eq_identical_and_different() {
+        assert!(constant_time_eq(b"public", b"public"));
+        assert!(constant_time_eq(b"", b""));
+        assert!(!constant_time_eq(b"public", b"privat"));
+        assert!(!constant_time_eq(b"public", b"Public"));
+        assert!(!constant_time_eq(b"0123456789abcdef", b"0123456789abcdee"));
+        assert!(!constant_time_eq(b"0123456789abcdef", b"X123456789abcdef"));
+    }
+
+    #[test]
+    fn constant_time_eq_handles_nul_bytes() {
+        assert!(constant_time_eq(b"abc\0def", b"abc\0def"));
+        assert!(!constant_time_eq(b"abc\0def", b"abc\0deg"));
+        assert!(!constant_time_eq(b"abc\0def", b"abc\0de\0"));
+        assert!(!constant_time_eq(b"abc\0def", b"abcXdef"));
+        // NUL 不能被当作 C 字符串结束符截断比较
+        assert!(!constant_time_eq(b"abc\0def", b"abc\0"));
+    }
+
+    #[test]
+    fn constant_time_eq_rejects_length_mismatch() {
+        assert!(!constant_time_eq(b"public", b"public\0"));
+        assert!(!constant_time_eq(b"public\0", b"public"));
+        assert!(!constant_time_eq(b"", b"\0"));
+        assert!(!constant_time_eq(b"abc", b""));
+        assert!(!constant_time_eq(&[0u8; 12], &[0u8; 24]));
     }
 }

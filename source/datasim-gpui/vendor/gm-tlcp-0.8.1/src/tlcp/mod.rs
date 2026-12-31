@@ -203,6 +203,7 @@ mod handshake_type;
 mod key_material;
 mod messages;
 pub mod pms;
+#[cfg(feature = "sm9")]
 mod sm9_helpers;
 pub use pms::*;
 
@@ -237,6 +238,7 @@ where
 // encrypt/decrypt). Exposed as a public module so integration tests
 // (and downstream crates building on gm-tlcp's RSA suites) can
 // construct RSA keypairs + verifiers directly.
+#[cfg(feature = "rsa-suite")]
 pub mod rsa_helpers;
 mod session;
 pub use alert::*;
@@ -1487,10 +1489,13 @@ pub struct TlcpConnector {
     /// The client uses this to encrypt the pre-master secret
     /// to the server's SM9 identity in step 7.5 (only when
     /// the negotiated suite has `key_exchange == KeyExchangeMode::Ibc`).
+    #[cfg(feature = "sm9")]
     sm9_kgc_ppube: Option<gm_sm9_rs::G1Point>, // KGC encryption master public (used to encrypt PMS to server identity)
+    #[cfg(feature = "sm9")]
     sm9_kgc_ppubs: Option<gm_sm9_rs::G2Point>, // KGC signing master public (used to verify SM9 IBC SKE signature)
     /// SM9 server identity (R-4.1). Must match the identity the
     /// server's KGC bound the user decryption key to.
+    #[cfg(feature = "sm9")]
     sm9_server_id: Option<Vec<u8>>,
     /// **R-4.2**: SM9 IBSDH encryption user key for the client
     /// (`de_a = kgc.enc_master.extract_key_exchange(client_id)`).
@@ -1499,18 +1504,21 @@ pub struct TlcpConnector {
     /// `with_sm9_client_exchange_key` before connecting with an
     /// IBSDH suite.
     #[cfg_attr(feature = "tlcp-gmssl-compat", allow(dead_code))]
+    #[cfg(feature = "sm9")]
     sm9_ibsdh_de_a: Option<gm_sm9_rs::key::EncUserKey>,
     /// **R-4.2**: client-side identity used by `initiator_begin` /
     /// `initiator_finish` for SM9 IBSDH. v1 shortcut: defaults to
     /// the same value as `sm9_server_id` (single-identity
     /// deployment); can be overridden via `with_sm9_client_exchange_key`.
     #[cfg_attr(feature = "tlcp-gmssl-compat", allow(dead_code))]
+    #[cfg(feature = "sm9")]
     sm9_ibsdh_client_id: Option<Vec<u8>>,
     /// RSA server public key for the 4 RSA suites
     /// (E019/E01C/E059/E05A, R-5 / gm-tlcp 0.6.0). The connector
     /// uses this in step 7.5 to RSAES-PKCS1-v1_5-encrypt the 48-byte
     /// PMS, and in step 5 to verify the server's signed SKE body.
     /// Set via [`TlcpConnector::with_rsa_certs`].
+    #[cfg(feature = "rsa-suite")]
     rsa_server_pub: Option<crate::tlcp::rsa_helpers::RsaPubKey>,
     /// Phase E: trust anchors for server-certificate chain validation.
     /// Set via [`TlcpConnector::with_server_ca_chain`].
@@ -1599,6 +1607,27 @@ impl Default for TlcpConnector {
 impl TlcpConnector {
     /// Create a new TLCP connector with default settings.
     pub fn new() -> Self {
+        #[allow(unused_mut)]
+        let mut cipher_suites = vec![
+            TLS_ECDHE_SM4_GCM_SM3,
+            TLS_ECDHE_SM4_CBC_SM3,
+            TLS_ECC_SM4_GCM_SM3,
+            TLS_ECC_SM4_CBC_SM3,
+        ];
+        // SM9 IBC suites are only offered when the `sm9` feature is on.
+        #[cfg(feature = "sm9")]
+        {
+            cipher_suites.push(TLS_IBC_SM4_GCM_SM3);
+            cipher_suites.push(TLS_IBC_SM4_CBC_SM3);
+        }
+        // RSA suites are only offered when the `rsa-suite` feature is on.
+        #[cfg(feature = "rsa-suite")]
+        {
+            cipher_suites.push(TLS_RSA_SM4_GCM_SM3);
+            cipher_suites.push(TLS_RSA_SM4_CBC_SM3);
+            cipher_suites.push(TLS_RSA_SM4_GCM_SHA256);
+            cipher_suites.push(TLS_RSA_SM4_CBC_SHA256);
+        }
         Self {
             session_cache: TlcpSessionCache::new(),
             server_sign_pubkey: None,
@@ -1606,29 +1635,24 @@ impl TlcpConnector {
             server_enc_distid: None,
             client_enc_distid: None,
             client_sign_distid: None,
-            cipher_suites: vec![
-                TLS_ECDHE_SM4_GCM_SM3,
-                TLS_ECDHE_SM4_CBC_SM3,
-                TLS_ECC_SM4_GCM_SM3,
-                TLS_ECC_SM4_CBC_SM3,
-                TLS_IBC_SM4_GCM_SM3,
-                TLS_IBC_SM4_CBC_SM3,
-                TLS_RSA_SM4_GCM_SM3,
-                TLS_RSA_SM4_CBC_SM3,
-                TLS_RSA_SM4_GCM_SHA256,
-                TLS_RSA_SM4_CBC_SHA256,
-            ],
+            cipher_suites,
             #[allow(deprecated)]
             gmssl_padding_compat: false,
             client_certs: Vec::new(),
             client_sign_key: None,
             client_enc_key: None,
             client_sign_key_password: None,
+            #[cfg(feature = "sm9")]
             sm9_kgc_ppube: None,
+            #[cfg(feature = "sm9")]
             sm9_kgc_ppubs: None,
+            #[cfg(feature = "sm9")]
             sm9_server_id: None,
+            #[cfg(feature = "sm9")]
             sm9_ibsdh_de_a: None,
+            #[cfg(feature = "sm9")]
             sm9_ibsdh_client_id: None,
+            #[cfg(feature = "rsa-suite")]
             rsa_server_pub: None,
             server_ca_anchors: None,
             server_name: None,
@@ -1864,6 +1888,7 @@ impl TlcpConnector {
     ///   the server's SM9 identity in step 7.5.
     /// - `kgc_ppubs` (G2Point): used to verify the server's SM9 IBC
     ///   signature on the ServerKeyExchange in step 5.
+    #[cfg(feature = "sm9")]
     pub fn with_sm9_certs(
         mut self,
         kgc_ppube: gm_sm9_rs::G1Point,
@@ -1895,6 +1920,7 @@ impl TlcpConnector {
     /// This is required before connecting with a SM9 IBSDH suite
     /// (E015 / E055); without it, the connector returns an explicit
     /// error in step 7.5.
+    #[cfg(feature = "sm9")]
     pub fn with_sm9_client_exchange_key(
         mut self,
         de_a: gm_sm9_rs::key::EncUserKey,
@@ -1936,6 +1962,7 @@ impl TlcpConnector {
     /// [`TlcpConnector::with_server_sign_key`] (the latter is only
     /// consulted for non-RSA suites; for an RSA-only deployment you
     /// can skip it).
+    #[cfg(feature = "rsa-suite")]
     pub fn with_rsa_certs(mut self, server_rsa_pub: crate::tlcp::rsa_helpers::RsaPubKey) -> Self {
         self.rsa_server_pub = Some(server_rsa_pub);
         // Add RSA suites to the preference list if not already present.
@@ -1976,6 +2003,7 @@ impl TlcpConnector {
     /// path. New deployments targeting strict-spec RSA peers should
     /// call this method (or its synonym) AND partner with a server
     /// that was configured via `TlcpAcceptor::with_rsa_certs_single`.
+    #[cfg(feature = "rsa-suite")]
     pub fn with_rsa_certs_single(
         self,
         server_rsa_pub: crate::tlcp::rsa_helpers::RsaPubKey,
@@ -2469,6 +2497,27 @@ impl TlcpConnector {
                 server_hello.cipher_suite
             ))
         })?;
+        // Cipher suites for optional features that are compiled out of this
+        // build are rejected explicitly instead of silently mis-executing.
+        #[cfg(not(feature = "sm9"))]
+        if suite.is_sm9() {
+            return Err(TlcpError::HandshakeFailed(
+                "SM9 cipher suite is not supported in this build of gm-tlcp \
+                 (enable cargo feature `sm9`)"
+                    .to_string(),
+            ));
+        }
+        #[cfg(not(feature = "rsa-suite"))]
+        if matches!(
+            suite.key_exchange,
+            crate::tlcp::cipher_suite::KeyExchangeMode::Rsa
+        ) {
+            return Err(TlcpError::HandshakeFailed(
+                "RSA cipher suite is not supported in this build of gm-tlcp \
+                 (enable cargo feature `rsa-suite` or `rsa`)"
+                    .to_string(),
+            ));
+        }
         // R-7: suite-aware post-parse validation. GB/T 38636-2020
         // §6.4.5.5 specifies that RSA suites use a single-Cert layout;
         // SM2 / SM9 suites use a dual-Cert layout.
@@ -2557,6 +2606,8 @@ impl TlcpConnector {
             suite.key_exchange,
             crate::tlcp::cipher_suite::KeyExchangeMode::Ibc
         ) {
+            #[cfg(feature = "sm9")]
+            {
             let kgc_ppubs = self.sm9_kgc_ppubs.as_ref().ok_or_else(|| {
                 TlcpError::HandshakeFailed(
                     "SM9 IBC suite negotiated but                      TlcpConnector::with_sm9_certs(...) was not called (need ppubs)"
@@ -2595,6 +2646,14 @@ impl TlcpConnector {
             verifier.verify(&to_verify, &sig).map_err(|e| {
                 TlcpError::Sm2KeyError(format!("SM9 IBC SKE signature verify: {}", e))
             })?;
+            }
+            #[cfg(not(feature = "sm9"))]
+            {
+                return Err(TlcpError::HandshakeFailed(
+                    "SM9 cipher suite is not supported in this build of gm-tlcp (enable cargo feature `sm9`)"
+                        .to_string(),
+                ));
+            }
         } else if matches!(
             suite.key_exchange,
             crate::tlcp::cipher_suite::KeyExchangeMode::Rsa
@@ -2611,6 +2670,8 @@ impl TlcpConnector {
             // for verification here. The pubkey was extracted from
             // the server cert chain when we read the Certificate
             // message earlier in step 3.
+            #[cfg(feature = "rsa-suite")]
+            {
             let rsa_pub = self.rsa_server_pub.as_ref().ok_or_else(|| {
                 TlcpError::HandshakeFailed(
                     "RSA suite negotiated but \
@@ -2645,6 +2706,14 @@ impl TlcpConnector {
             to_verify.push(cert_len as u8);
             to_verify.extend_from_slice(&cert_pair.enc_cert);
             verifier.verify(&to_verify, sig_bytes)?;
+            }
+            #[cfg(not(feature = "rsa-suite"))]
+            {
+                return Err(TlcpError::HandshakeFailed(
+                    "RSA cipher suite is not supported in this build of gm-tlcp (enable cargo feature `rsa-suite` or `rsa`)"
+                        .to_string(),
+                ));
+            }
         } else if !matches!(
             suite.key_exchange,
             crate::tlcp::cipher_suite::KeyExchangeMode::Ibsdh
@@ -2881,6 +2950,8 @@ impl TlcpConnector {
             suite.key_exchange,
             crate::tlcp::cipher_suite::KeyExchangeMode::Ibc
         ) {
+            #[cfg(feature = "sm9")]
+            {
             // SM9 IBC: client SM9-encrypts 48-byte PMS to the server's
             // SM9 identity, sends ciphertext as CKE body.
             // The encryption path uses ppube (G1) for SM9 PKE;
@@ -2922,10 +2993,20 @@ impl TlcpConnector {
             msg.push(body.len() as u8);
             msg.extend_from_slice(&body);
             (msg, pms_bytes.to_vec())
+            }
+            #[cfg(not(feature = "sm9"))]
+            {
+                return Err(TlcpError::HandshakeFailed(
+                    "SM9 cipher suite is not supported in this build of gm-tlcp (enable cargo feature `sm9`)"
+                        .to_string(),
+                ));
+            }
         } else if matches!(
             suite.key_exchange,
             crate::tlcp::cipher_suite::KeyExchangeMode::Ibsdh
         ) {
+            #[cfg(feature = "sm9")]
+            {
             // SM9 IBSDH (R-4.2): client generates R_A via
             // `initiator_begin`, embeds R_A in CKE-IBSDH body, stashes
             // InitiatorState and the R_A wire bytes for step 5's
@@ -2964,6 +3045,14 @@ impl TlcpConnector {
             // `prepending_pms(output.shared_key)`. The placeholder
             // is never consumed (derive_master_secret runs AFTER step 5).
             (cke_bytes, vec![0u8; 48])
+            }
+            #[cfg(not(feature = "sm9"))]
+            {
+                return Err(TlcpError::HandshakeFailed(
+                    "SM9 cipher suite is not supported in this build of gm-tlcp (enable cargo feature `sm9`)"
+                        .to_string(),
+                ));
+            }
         } else {
             // ECDHE / static-ECC / RSA path.
             // R-5: is_ecc_mode now also matches RSA (the SKE body
@@ -2973,6 +3062,8 @@ impl TlcpConnector {
                 suite.key_exchange,
                 crate::tlcp::cipher_suite::KeyExchangeMode::Rsa
             ) {
+                #[cfg(feature = "rsa-suite")]
+                {
                 // RSA suites (E019/E01C/E059/E05A, R-5):
                 // RSAES-PKCS1-v1_5 envelope (RFC 8017 §7.2) encrypts
                 // the 48-byte PMS under the server's RSA public key.
@@ -3003,6 +3094,14 @@ impl TlcpConnector {
                 let cke_msg = TlcpClientKeyExchange::new_rsa(ciphertext);
                 let msg = cke_msg.to_bytes();
                 (msg, pms_bytes)
+                }
+                #[cfg(not(feature = "rsa-suite"))]
+                {
+                    return Err(TlcpError::HandshakeFailed(
+                        "RSA cipher suite is not supported in this build of gm-tlcp (enable cargo feature `rsa-suite` or `rsa`)"
+                            .to_string(),
+                    ));
+                }
             } else if is_ecc_mode {
                 // static-ECC: SM2-encrypt the 48-byte PMS under the
                 // server's enc cert SM2 pubkey.
@@ -3207,6 +3306,8 @@ impl TlcpConnector {
             suite.key_exchange,
             crate::tlcp::cipher_suite::KeyExchangeMode::Ibsdh
         ) {
+            #[cfg(feature = "sm9")]
+            {
             let (_ct, deferred_ske_payload) = read_plaintext_record(&mut io)
                 .await
                 .map_err(|e| TlcpError::Sm2KeyError(format!("read deferred SKE (IBSDH): {}", e)))?;
@@ -3278,6 +3379,14 @@ impl TlcpConnector {
             )
             .map_err(|e| TlcpError::Sm2KeyError(format!("SM9 IBSDH finish: {}", e)))?;
             client_hs.prepending_pms(output.shared_key);
+            }
+            #[cfg(not(feature = "sm9"))]
+            {
+                return Err(TlcpError::HandshakeFailed(
+                    "SM9 cipher suite is not supported in this build of gm-tlcp (enable cargo feature `sm9`)"
+                        .to_string(),
+                ));
+            }
         }
         // Step 7.5: Build CertificateVerify if we sent a client cert.
         // Per GmSSL 2026-06+ master (and RFC 5246 §7.4.8), CV is
@@ -3566,26 +3675,32 @@ pub struct TlcpAcceptor {
     /// Used by the server in step 5 to sign the IBC SKE body via
     /// the SM9 identity-based signature scheme
     /// (GM/T 0044.1-2016 section 4).
+    #[cfg(feature = "sm9")]
     sm9_sign_master: Option<Arc<gm_sm9_rs::key::SignMasterKey>>,
     /// SM9 KGC master **encryption** key (R-4.1).
     /// Used by the server in step 8 to decrypt the client's
     /// SM9-encrypted pre-master secret (CKE body for IBC suites).
+    #[cfg(feature = "sm9")]
     sm9_enc_master: Option<Arc<gm_sm9_rs::key::EncMasterKey>>,
     /// SM9 server identity (R-4.1). The KGC binds the server's
     /// user decryption key to this identity; the client encrypts
     /// the PMS to the same identity.
+    #[cfg(feature = "sm9")]
     sm9_server_id: Option<Vec<u8>>,
     /// RSA certificate (DER-encoded X.509) for the 4 RSA suites
     /// (E019/E01C/E059/E05A, R-5 / gm-tlcp 0.6.0). Single cert —
     /// unlike the SM2 dual-cert (sign + enc) model, RSA suites use
     /// one certificate that carries the static RSA encryption key.
+    #[cfg(feature = "rsa-suite")]
     rsa_cert: Option<Vec<u8>>,
     /// RSA-PKCS1-v1_5 signer for the SKE body (R-5).
     /// Configured via [`TlcpAcceptor::with_rsa_certs`].
+    #[cfg(feature = "rsa-suite")]
     rsa_signer: Option<Arc<crate::tlcp::rsa_helpers::RsaSigner>>,
     /// RSAES-PKCS1-v1_5 decryptor for the CKE body (R-5).
     /// Used in step 8 to recover the 48-byte PMS from the client's
     /// `RSAEncryptedPreMasterSecret`.
+    #[cfg(feature = "rsa-suite")]
     rsa_decryptor: Option<Arc<crate::tlcp::rsa_helpers::RsaDecryptor>>,
     /// Emit single-Certificate layout for RSA suites (R-7).
     ///
@@ -3663,11 +3778,17 @@ impl TlcpAcceptor {
             server_sign_distid: None,
             client_enc_distid: None,
             client_sign_distid: None,
+            #[cfg(feature = "sm9")]
             sm9_sign_master: None,
+            #[cfg(feature = "sm9")]
             sm9_enc_master: None,
+            #[cfg(feature = "sm9")]
             sm9_server_id: None,
+            #[cfg(feature = "rsa-suite")]
             rsa_cert: None,
+            #[cfg(feature = "rsa-suite")]
             rsa_signer: None,
+            #[cfg(feature = "rsa-suite")]
             rsa_decryptor: None,
             rsa_single_cert_mode: false,
             client_ca_anchors: None,
@@ -3753,6 +3874,7 @@ impl TlcpAcceptor {
     /// Calling this does not affect ECDHE or static-ECC suites;
     /// SM9 material is only consulted when the negotiated suite
     /// has `key_exchange == KeyExchangeMode::Ibc`.
+    #[cfg(feature = "sm9")]
     pub fn with_sm9_certs(
         mut self,
         kgc_master: gm_sm9_rs::key::KgcMasterKey,
@@ -3785,6 +3907,7 @@ impl TlcpAcceptor {
     /// Calling this does not affect ECDHE, static-ECC, or SM9 suites;
     /// RSA material is only consulted when the negotiated suite has
     /// `key_exchange == KeyExchangeMode::Rsa`.
+    #[cfg(feature = "rsa-suite")]
     pub fn with_rsa_certs(
         mut self,
         rsa_keypair: crate::tlcp::rsa_helpers::RsaKeyPair,
@@ -3826,6 +3949,7 @@ impl TlcpAcceptor {
     /// For backwards compatibility, `with_rsa_certs(...)` retains the
     /// dual-cert behavior. New deployments targeting strict-spec
     /// RSA peers should use `with_rsa_certs_single(...)`.
+    #[cfg(feature = "rsa-suite")]
     pub fn with_rsa_certs_single(
         mut self,
         rsa_keypair: crate::tlcp::rsa_helpers::RsaKeyPair,
@@ -3983,11 +4107,19 @@ impl TlcpAcceptor {
         let timer = crate::metrics::HandshakeTimer::new("server");
         let timeout = self.handshake_timeout;
         let inner = async {
-            if (self.sign_cert.is_some() && self.sign_key.is_some())
-                || (self.rsa_cert.is_some()
-                    && self.rsa_signer.is_some()
-                    && self.rsa_decryptor.is_some())
-            {
+            let has_rsa = {
+                #[cfg(feature = "rsa-suite")]
+                {
+                    self.rsa_cert.is_some()
+                        && self.rsa_signer.is_some()
+                        && self.rsa_decryptor.is_some()
+                }
+                #[cfg(not(feature = "rsa-suite"))]
+                {
+                    false
+                }
+            };
+            if (self.sign_cert.is_some() && self.sign_key.is_some()) || has_rsa {
                 self.accept_with_certs(transport).await
             } else {
                 #[allow(deprecated)]
@@ -4044,7 +4176,10 @@ impl TlcpAcceptor {
         // gmssl-compat Ecc) are all unreachable when suite.key_exchange
         // == Rsa. (Production deployments that need both SM2 and RSA
         // suites should call `with_dual_certs` *and* `with_rsa_certs`.)
+        #[cfg(feature = "rsa-suite")]
         let rsa_cert = self.rsa_cert.clone();
+        #[cfg(not(feature = "rsa-suite"))]
+        let rsa_cert: Option<Vec<u8>> = None;
         let sign_cert =
             self.sign_cert.clone().or(rsa_cert.clone()).ok_or_else(|| {
                 TlcpError::HandshakeFailed("sign cert not configured".to_string())
@@ -4059,7 +4194,17 @@ impl TlcpAcceptor {
         // negotiated; the per-suite arms below guard with `let Some(...)`
         // where needed.
         let sign_kp: Option<Arc<gm_crypto::sm2::Sm2KeyPair>> = self.sign_key.clone();
-        if sign_kp.is_none() && self.rsa_signer.is_none() {
+        let has_rsa_signer = {
+            #[cfg(feature = "rsa-suite")]
+            {
+                self.rsa_signer.is_some()
+            }
+            #[cfg(not(feature = "rsa-suite"))]
+            {
+                false
+            }
+        };
+        if sign_kp.is_none() && !has_rsa_signer {
             return Err(TlcpError::HandshakeFailed(
                 "no sign key configured (need either with_dual_certs(...) or with_rsa_certs(...))"
                     .to_string(),
@@ -4086,6 +4231,27 @@ impl TlcpAcceptor {
         let suite = server_hs
             .cipher_suite
             .ok_or_else(|| TlcpError::HandshakeFailed("no cipher suite".to_string()))?;
+        // Cipher suites for optional features that are compiled out of this
+        // build are rejected explicitly instead of silently mis-executing.
+        #[cfg(not(feature = "sm9"))]
+        if suite.is_sm9() {
+            return Err(TlcpError::HandshakeFailed(
+                "SM9 cipher suite is not supported in this build of gm-tlcp \
+                 (enable cargo feature `sm9`)"
+                    .to_string(),
+            ));
+        }
+        #[cfg(not(feature = "rsa-suite"))]
+        if matches!(
+            suite.key_exchange,
+            crate::tlcp::cipher_suite::KeyExchangeMode::Rsa
+        ) {
+            return Err(TlcpError::HandshakeFailed(
+                "RSA cipher suite is not supported in this build of gm-tlcp \
+                 (enable cargo feature `rsa-suite` or `rsa`)"
+                    .to_string(),
+            ));
+        }
         // Step 3: Send ServerHello
         let server_hello = server_hs.create_server_hello()?;
         let sh_bytes = server_hello.to_bytes();
@@ -4123,6 +4289,7 @@ impl TlcpAcceptor {
         // input must match what the client will see in
         // `cert_pair.enc_cert`, so we thread this through to
         // `generate_rsa` below.
+        #[cfg(feature = "rsa-suite")]
         let ske_input_enc_cert = cert_pair.enc_cert.clone();
         let cert_msg = cert_pair.to_certificate_message();
         write_handshake_record(&mut io, &cert_msg)
@@ -4257,6 +4424,7 @@ impl TlcpAcceptor {
                     None
                 }
             }
+            #[cfg(feature = "sm9")]
             crate::tlcp::cipher_suite::KeyExchangeMode::Ibc => {
                 // SM9 IBC (R-4.1-hotfix): sign cr ∥ sr ∥ server_id with
                 // the server's SM9 IBC signing user key, emit the IBC
@@ -4296,6 +4464,14 @@ impl TlcpAcceptor {
                 server_hs.transcript.extend_from_slice(&ske_bytes);
                 None
             }
+            #[cfg(not(feature = "sm9"))]
+            crate::tlcp::cipher_suite::KeyExchangeMode::Ibc => {
+                return Err(TlcpError::HandshakeFailed(
+                    "SM9 cipher suite is not supported in this build of gm-tlcp (enable cargo feature `sm9`)"
+                        .to_string(),
+                ));
+            }
+            #[cfg(feature = "sm9")]
             crate::tlcp::cipher_suite::KeyExchangeMode::Ibsdh => {
                 // SM9 IBSDH (R-4.2): DEFERRED SKE EMIT. The server
                 // needs the client's R_A (from CKE in step 7.5) before
@@ -4316,6 +4492,14 @@ impl TlcpAcceptor {
                 #[cfg(not(feature = "tlcp-gmssl-compat"))]
                 None
             }
+            #[cfg(not(feature = "sm9"))]
+            crate::tlcp::cipher_suite::KeyExchangeMode::Ibsdh => {
+                return Err(TlcpError::HandshakeFailed(
+                    "SM9 cipher suite is not supported in this build of gm-tlcp (enable cargo feature `sm9`)"
+                        .to_string(),
+                ));
+            }
+            #[cfg(feature = "rsa-suite")]
             crate::tlcp::cipher_suite::KeyExchangeMode::Rsa => {
                 // RSA suites (R-5 / gm-tlcp 0.6.0, E019/E01C/E059/E05A):
                 // emit a sig-only SKE (interpretation B, same wire layout
@@ -4363,6 +4547,13 @@ impl TlcpAcceptor {
                     })?;
                 server_hs.transcript.extend_from_slice(&ske_bytes);
                 None
+            }
+            #[cfg(not(feature = "rsa-suite"))]
+            crate::tlcp::cipher_suite::KeyExchangeMode::Rsa => {
+                return Err(TlcpError::HandshakeFailed(
+                    "RSA cipher suite is not supported in this build of gm-tlcp (enable cargo feature `rsa-suite` or `rsa`)"
+                        .to_string(),
+                ));
             }
         }; // Step 5.5: Send CertificateRequest (spec-default; skip in
         // GmSSL-master shim).
@@ -4676,6 +4867,7 @@ impl TlcpAcceptor {
         // carrying `(ra, rb, sb)`, appends the SKE bytes to the
         // transcript, and stashes SK_B for step 8.
         #[cfg(not(feature = "tlcp-gmssl-compat"))]
+        #[cfg(feature = "sm9")]
         if server_hs.pending_ibsdh_ske
             && matches!(
                 suite.key_exchange,
@@ -4774,6 +4966,8 @@ impl TlcpAcceptor {
             suite.key_exchange,
             crate::tlcp::cipher_suite::KeyExchangeMode::Ibc
         ) {
+            #[cfg(feature = "sm9")]
+            {
             // SM9 IBC: server-side SM9-decrypt of client's
             // IBCEncryptedPreMasterSecret (closes IBC half of audit C-5).
             let ciphertext_bytes = cke.as_ibc_ciphertext().ok_or_else(|| {
@@ -4811,10 +5005,20 @@ impl TlcpAcceptor {
                 )));
             }
             pms_plaintext
+            }
+            #[cfg(not(feature = "sm9"))]
+            {
+                return Err(TlcpError::HandshakeFailed(
+                    "SM9 cipher suite is not supported in this build of gm-tlcp (enable cargo feature `sm9`)"
+                        .to_string(),
+                ));
+            }
         } else if matches!(
             suite.key_exchange,
             crate::tlcp::cipher_suite::KeyExchangeMode::Ibsdh
         ) {
+            #[cfg(feature = "sm9")]
+            {
             // SM9 IBSDH (R-4.2): PMS = SK_B from responder_process,
             // stashed in `server_hs.sk_b` by the deferred SKE emit
             // handler in step 7.5. The deferred emit must have run
@@ -4827,10 +5031,20 @@ impl TlcpAcceptor {
                         .to_string(),
                 )
             })?
+            }
+            #[cfg(not(feature = "sm9"))]
+            {
+                return Err(TlcpError::HandshakeFailed(
+                    "SM9 cipher suite is not supported in this build of gm-tlcp (enable cargo feature `sm9`)"
+                        .to_string(),
+                ));
+            }
         } else if matches!(
             suite.key_exchange,
             crate::tlcp::cipher_suite::KeyExchangeMode::Rsa
         ) {
+            #[cfg(feature = "rsa-suite")]
+            {
             // RSA suites (R-5 / gm-tlcp 0.6.0): server-side
             // RSAES-PKCS1-v1_5 decrypt of the client's
             // `RSAEncryptedPreMasterSecret` (RFC 8017 §7.2). Wire
@@ -4875,6 +5089,14 @@ impl TlcpAcceptor {
                 )));
             }
             pms_plaintext
+            }
+            #[cfg(not(feature = "rsa-suite"))]
+            {
+                return Err(TlcpError::HandshakeFailed(
+                    "RSA cipher suite is not supported in this build of gm-tlcp (enable cargo feature `rsa-suite` or `rsa`)"
+                        .to_string(),
+                ));
+            }
         } else {
             match server_ephemeral_kp_opt {
                 Some(kp) => {
@@ -6697,6 +6919,7 @@ mod tests {
     /// KAT: SM9 KGC master + server_id + 48-byte PMS plaintext;
     /// encrypt with kgc_ppube + server_id; decrypt with extracted user
     /// key; assert PMS matches.
+    #[cfg(feature = "sm9")]
     #[test]
     fn sm9_ibc_pms_encrypt_decrypt_roundtrip() {
         let kgc = gm_sm9_rs::key::KgcMasterKey::generate().expect("KGC master key generation");
@@ -6732,6 +6955,7 @@ mod tests {
 
     /// Negative: encrypt with KGC_A's ppube, decrypt with KGC_B's
     /// extracted user key (different master key) -> C3 verification fails.
+    #[cfg(feature = "sm9")]
     #[test]
     fn sm9_ibc_pms_decrypt_with_wrong_master_fails() {
         let kgc_a = gm_sm9_rs::key::KgcMasterKey::generate().unwrap();
@@ -6753,6 +6977,7 @@ mod tests {
     }
 
     /// SKE IBC variant: signer.sign + verifier.verify roundtrip.
+    #[cfg(feature = "sm9")]
     #[test]
     fn sm9_ibc_ske_sign_verify_roundtrip() {
         let kgc = gm_sm9_rs::key::KgcMasterKey::generate().unwrap();
@@ -6772,6 +6997,7 @@ mod tests {
     }
 
     /// Negative: SKE IBC verifier must reject when signed-input is tampered.
+    #[cfg(feature = "sm9")]
     #[test]
     fn sm9_ibc_ske_verify_rejects_tampered_input() {
         let kgc = gm_sm9_rs::key::KgcMasterKey::generate().unwrap();
@@ -6795,6 +7021,7 @@ mod tests {
 
     /// TlcpServerKeyExchange IBC: round-trip `server_id` + `signature` bytes
     /// through `from_body(... Ibc)` and `as_ibc()`.
+    #[cfg(feature = "sm9")]
     #[test]
     fn sm9_ibc_ske_serialization_roundtrip() {
         let server_id: Vec<u8> = b"sm9-ibc-server@tlcp.local".to_vec();
@@ -6815,6 +7042,7 @@ mod tests {
 
     /// TlcpClientKeyExchange IBC: round-trip ciphertext through
     /// `new_ibc` / `to_bytes` / `from_body` / `as_ibc_ciphertext`.
+    #[cfg(feature = "sm9")]
     #[test]
     fn sm9_ibc_cke_serialization_roundtrip() {
         let ciphertext: Vec<u8> = vec![0xCC; 320]; // fake SM9 ciphertext

@@ -359,7 +359,7 @@ impl Session {
                         let zeroed = resp.zeroed_auth(recv.len()).encode();
                         match rt.auth.auth_proto.auth_param(&rt.auth_key, &zeroed) {
                             Ok(expect) => {
-                                if recv != expect {
+                                if !usm::constant_time_eq(&recv, &expect) {
                                     last_err = "认证校验失败（密钥或协议不匹配）".into();
                                     continue;
                                 }

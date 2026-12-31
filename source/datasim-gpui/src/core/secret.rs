@@ -10,7 +10,8 @@
 //! - Unix 上读到 `enc:v1:`（Windows DPAPI 密文）→ 视为不可解 → `DECRYPT_FAILED` 占位符 + 错误日志；
 //! - Windows 上读到 `enc:kf:v1:`（Linux keyfile 密文）→ 同上；
 //! - 不以 `enc:` 开头的按明文原样返回（兼容旧版明文配置）；
-//! - `protect` 失败写 Error 日志且不静默：返回明文（可由日志看出未加密）。
+//! - `protect` 失败写 Error 日志并返回错误（fail-closed）：序列化层中止保存并上报，
+//!   绝不把明文静默写盘；读取端仍兼容历史明文配置（无 `enc:` 前缀原样返回）。
 
 pub const DECRYPT_FAILED: &str = crate::core::dpapi::DECRYPT_FAILED;
 
@@ -28,7 +29,7 @@ fn log_issue(msg: &str) {
 }
 
 #[cfg(windows)]
-pub fn protect(plain: &str) -> String {
+pub fn protect(plain: &str) -> Result<String, String> {
     crate::core::dpapi::protect(plain)
 }
 
@@ -191,17 +192,18 @@ mod kf {
 }
 
 #[cfg(unix)]
-pub fn protect(plain: &str) -> String {
+pub fn protect(plain: &str) -> Result<String, String> {
     if plain.is_empty() {
-        return String::new();
+        return Ok(String::new());
     }
     match kf::protect(plain) {
-        Ok(s) => s,
+        Ok(s) => Ok(s),
         Err(e) => {
-            log_issue(&format!(
-                "敏感配置字段加密失败（{e}），本次以明文保存，请检查 data/secret.key 所在目录的写权限"
-            ));
-            plain.to_string()
+            let msg = format!(
+                "敏感配置字段加密失败（{e}），已拒绝保存，请检查 data/secret.key 所在目录的写权限"
+            );
+            log_issue(&msg);
+            Err(msg)
         }
     }
 }
@@ -231,7 +233,8 @@ pub mod serde_str {
     use serde::{Deserialize, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(v: &str, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&super::protect(v))
+        let enc = super::protect(v).map_err(serde::ser::Error::custom)?;
+        s.serialize_str(&enc)
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
@@ -246,12 +249,12 @@ mod tests {
 
     #[test]
     fn roundtrip() {
-        let c = protect("s3cret-口令");
+        let c = protect("s3cret-口令").expect("加密应成功");
         assert!(c.starts_with("enc:kf:v1:"));
         assert!(!c.contains("s3cret"));
         assert_eq!(unprotect(&c), "s3cret-口令");
         assert_eq!(unprotect("plain-text"), "plain-text");
-        assert_eq!(protect(""), "");
+        assert_eq!(protect("").expect("空串应直接成功"), "");
         // DPAPI 密文在 Linux 上一律视为不可解
         assert_eq!(unprotect("enc:v1:aabbcc"), DECRYPT_FAILED);
         // 篡改密文

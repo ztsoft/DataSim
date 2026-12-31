@@ -1,6 +1,11 @@
 name: CI
 
-# 每次 push 到 main / 提 PR 时构建两个平台并自测。
+# 每次 push 到 main / 提 PR 时：
+#   - consistency：校验版本号 / changelog / 三份 README / 维护手册 / MD5SUMS 与
+#     两个平台完整包一致（脚本 scripts/check_consistency.py，含脚本自测）；
+#   - Linux：构建 + selftest + 库单测 + fmt/clippy 结果（当前仓库 rustfmt 未全仓
+#     格式化、clippy 可能有存量 warning，两步先非阻断，只暴露问题不拦流水线）；
+#   - Windows：构建 + 核心库单测（--no-default-features，无 headless 特性）。
 # 说明：仓库 source/datasim-gpui/.cargo/config.toml（rsproxy 镜像 + 本机 linker 路径）与
 # rust-toolchain.toml（windows-gnu 通道）是作者本机配置，CI 里：
 #   1) 第一步删掉该 .cargo/config.toml（只影响 CI 工作副本；构建本来就从仓库外目录
@@ -24,6 +29,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  consistency:
+    name: 文档与产物一致性（Python）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 校验版本 / README / 维护手册 / MD5SUMS 与完整包一致
+        run: python3 scripts/check_consistency.py
+
+      - name: 校验脚本自测（unittest）
+        run: python3 scripts/test_check_consistency.py
+
   linux:
     name: Linux 无界面版（构建 + selftest + 单测）
     runs-on: ubuntu-latest
@@ -42,6 +59,9 @@ jobs:
 
       - name: 安装 Rust stable 工具链（linux-gnu）
         run: rustup toolchain install stable-x86_64-unknown-linux-gnu --profile minimal
+
+      - name: 安装 rustfmt / clippy 组件（最小工具链默认不带）
+        run: rustup component add rustfmt clippy
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -63,8 +83,23 @@ jobs:
           cargo test --manifest-path datasim-gpui/Cargo.toml --locked \
             --lib --no-default-features --features headless
 
+      # 格式与 lint 门禁策略：只暴露结果，暂不阻断。
+      # 原因：当前仓库尚未全仓运行 rustfmt（存量格式差异大，避免一次全仓重排
+      # 污染业务改动）；clippy 也可能有存量 warning。后续在没有并行改动的窗口
+      # 单独跑一次 cargo fmt / 清理 warning，再把 continue-on-error 去掉。
+      - name: 格式检查（rustfmt --check，非阻断）
+        continue-on-error: true
+        run: |
+          cargo fmt --manifest-path source/datasim-gpui/Cargo.toml --all -- --check
+
+      - name: Clippy 检查（非阻断）
+        continue-on-error: true
+        run: |
+          cargo clippy --manifest-path source/datasim-gpui/Cargo.toml --locked \
+            --lib --no-default-features --features headless -- -D warnings
+
   windows:
-    name: Windows 桌面版（构建）
+    name: Windows 桌面版（构建 + 单测）
     runs-on: windows-latest
     env:
       RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
@@ -105,6 +140,16 @@ jobs:
           echo "windres=$WINDRES"
           cargo build --manifest-path "$GITHUB_WORKSPACE/source/datasim-gpui/Cargo.toml" \
             --release --locked --target x86_64-pc-windows-gnu
+
+      # Windows 没有 headless 特性（monitor/api 为 unix 专用），这里用
+      # --no-default-features 只编译/测试跨平台核心库；selftest 仍只在 Linux 跑。
+      - name: 核心库单元测试（--no-default-features）
+        run: |
+          cd "$GITHUB_WORKSPACE/.."
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(cygpath -m "$(command -v x86_64-w64-mingw32-gcc)")"
+          export WINDRES="$(cygpath -w "$(command -v windres)")"
+          cargo test --manifest-path "$GITHUB_WORKSPACE/source/datasim-gpui/Cargo.toml" \
+            --lib --no-default-features --locked --target x86_64-pc-windows-gnu
 
       - name: 核对产物
         run: |

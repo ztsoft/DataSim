@@ -9,6 +9,7 @@
 //! 约定：
 //! - 每条连接只处理 1 个请求（`Connection: close`，响应带 `Cache-Control: no-store`）；
 //! - 请求头 ≤ 16 KiB（超出 431），请求体 ≤ 1 MiB（超出 413），不支持 `Transfer-Encoding`（400）；
+//! - 读取完整请求（头 + 体）总时限 15 秒（超出 408）；只限制读取，不限制工具执行与写响应；
 //! - `/health` 免鉴权，其余路径要求 `Authorization: Bearer <token>`（常数时间比较）；
 //! - 非回环来源且 `allow_remote == false` → 403（在鉴权之前拦住）；
 //! - 错误信封统一 `{"error":{"code","message"}}`；工具结果信封 `{"ok","isError","text","data"}`，
@@ -28,6 +29,14 @@ use crate::core::mcp::CONFIG_SECTIONS;
 const MAX_HEAD: usize = 16 * 1024;
 /// 请求体上限 1 MiB
 const MAX_BODY: usize = 1024 * 1024;
+/// 读取完整请求（头 + 体）的总时限：防慢速滴流攻击，不限制工具执行（最长 150s）与写响应
+const REQUEST_READ_TIMEOUT: Duration = Duration::from_secs(15);
+/// 同步（阻塞 socket）路径的读轮询超时上限：调用方（daemon 的 OpenSSL 分支）把底层 socket 的
+/// 读超时设为此值，`serve_conn_sync*` 按 `REQUEST_READ_TIMEOUT` 总截止时间判 408，
+/// 请求读取结束后由 `after_read` 恢复为 `None`，避免影响工具执行与写响应。
+pub const SYNC_READ_POLL_INTERVAL: Duration = Duration::from_millis(200);
+/// 同步路径遇到 WouldBlock / TimedOut 且未到总截止时间时的短暂退避（防止非阻塞流上空转）
+const SYNC_READ_RETRY_BACKOFF: Duration = Duration::from_millis(10);
 
 /// 服务端运行态（由 daemon 组装一次，每个连接 clone 一份 `Arc`）
 pub struct ServerState {
@@ -62,7 +71,8 @@ pub async fn serve_conn<S>(mut io: S, peer: SocketAddr, state: Arc<ServerState>)
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    let req = match read_request_async(&mut io).await {
+    // 只给「读请求（头 + 体）」设总时限：防慢速滴流攻击；工具执行（最长 150s）与写响应不受影响
+    let req = match read_request_async_timeout(&mut io, REQUEST_READ_TIMEOUT).await {
         Ok(Some(r)) => r,
         // 客户端连上就断开（没发请求）：不回包
         Ok(None) => return,
@@ -95,13 +105,33 @@ where
 /// 处理单条同步（阻塞）连接（Linux 上 OpenSSL mTLS 的 `SslStream<TcpStream>`）：
 /// 同步读 1 个 HTTP/1.1 请求 → 共享核心 → 写响应（`Connection: close`）；流由调用方关闭
 /// （TLS 流 drop 时发送 close_notify，这里不主动 shutdown）。
+/// 调用方须先把阻塞 socket 的读超时设为不超过 `SYNC_READ_POLL_INTERVAL`（不能为 `None`），
+/// 读取才会在总时限内返回 408；请求读完后请用 [`serve_conn_sync_with`] 恢复读超时。
 pub fn serve_conn_sync<S: std::io::Read + std::io::Write>(
     io: &mut S,
     peer: SocketAddr,
     tls_cn: Option<String>,
     state: &Arc<ServerState>,
 ) {
-    let req = match read_request_sync(io) {
+    serve_conn_sync_with(io, peer, tls_cn, state, |_| {});
+}
+
+/// 同 [`serve_conn_sync`]，但在请求读取结束（成功 / 失败 / 客户端直接断开）后、执行工具前
+/// 调用一次 `after_read(io)`：同步 socket 路径的调用方借此把轮询读超时恢复为 `None`，
+/// 避免影响后续工具调用与写响应。
+pub fn serve_conn_sync_with<S, F>(
+    io: &mut S,
+    peer: SocketAddr,
+    tls_cn: Option<String>,
+    state: &Arc<ServerState>,
+    after_read: F,
+) where
+    S: std::io::Read + std::io::Write,
+    F: FnOnce(&mut S),
+{
+    let read = read_request_sync(io);
+    after_read(io);
+    let req = match read {
         Ok(Some(r)) => r,
         // 客户端连上就断开（没发请求）：不回包
         Ok(None) => return,
@@ -157,6 +187,17 @@ fn bad_request(message: impl Into<String>) -> HttpError {
     HttpError::new(400, "bad_request", message)
 }
 
+fn request_timeout() -> HttpError {
+    HttpError::new(
+        408,
+        "request_timeout",
+        format!(
+            "读取请求超时（超过 {} 秒）",
+            REQUEST_READ_TIMEOUT.as_secs()
+        ),
+    )
+}
+
 struct Response {
     code: u16,
     content_type: String,
@@ -206,6 +247,7 @@ fn reason_phrase(code: u16) -> &'static str {
         403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        408 => "Request Timeout",
         413 => "Payload Too Large",
         431 => "Request Header Fields Too Large",
         500 => "Internal Server Error",
@@ -362,19 +404,60 @@ async fn read_request_async<S: AsyncRead + Unpin>(
     Ok(Some(ParsedReq { head, body }))
 }
 
+/// async 路径：给「读头 + 读体」整体加总时限（工具执行与写响应不在计时范围内）
+async fn read_request_async_timeout<S: AsyncRead + Unpin>(
+    io: &mut S,
+    timeout: Duration,
+) -> Result<Option<ParsedReq>, HttpError> {
+    match tokio::time::timeout(timeout, read_request_async(io)).await {
+        Ok(r) => r,
+        Err(_) => Err(request_timeout()),
+    }
+}
+
 /// 同步路径（与 async 路径同一套限制与错误码）：对任意阻塞 `Read` 读 1 个请求
 fn read_request_sync<S: std::io::Read>(io: &mut S) -> Result<Option<ParsedReq>, HttpError> {
-    let Some((head_bytes, leftover)) = read_head_sync(io)? else {
+    read_request_sync_until(io, Instant::now() + REQUEST_READ_TIMEOUT)
+}
+
+/// 同步路径：在 `deadline` 前读头 + 共享校验 + 读体（测试可注入短截止时间）
+fn read_request_sync_until<S: std::io::Read>(
+    io: &mut S,
+    deadline: Instant,
+) -> Result<Option<ParsedReq>, HttpError> {
+    let Some((head_bytes, leftover)) = read_head_sync(io, deadline)? else {
         return Ok(None);
     };
     let (head, len) = parse_request_head(&head_bytes)?;
-    let body = read_body_sync(io, leftover, len)?;
+    let body = read_body_sync(io, leftover, len, deadline)?;
     Ok(Some(ParsedReq { head, body }))
+}
+
+/// 同步读的可重试错误：阻塞 socket 的短轮询超时（WouldBlock/TimedOut）与信号中断（Interrupted）
+fn is_retryable_sync_read(e: &std::io::Error) -> bool {
+    matches!(
+        e.kind(),
+        std::io::ErrorKind::WouldBlock
+            | std::io::ErrorKind::TimedOut
+            | std::io::ErrorKind::Interrupted
+    )
+}
+
+/// 同步读遇到可重试错误：未到总截止时间则短暂退避后继续；已到则统一 408
+fn wait_sync_read_retry(e: &std::io::Error, deadline: Instant) -> Result<(), HttpError> {
+    if Instant::now() >= deadline {
+        return Err(request_timeout());
+    }
+    if !matches!(e.kind(), std::io::ErrorKind::Interrupted) {
+        std::thread::sleep(SYNC_READ_RETRY_BACKOFF);
+    }
+    Ok(())
 }
 
 /// 同步读请求头；返回 `(头字节, 头之后已读到的多余字节)`，连接直接关闭时返回 `None`
 fn read_head_sync<S: std::io::Read>(
     io: &mut S,
+    deadline: Instant,
 ) -> Result<Option<(Vec<u8>, Vec<u8>)>, HttpError> {
     let mut buf: Vec<u8> = Vec::new();
     let mut tmp = [0u8; 2048];
@@ -391,15 +474,20 @@ fn read_head_sync<S: std::io::Read>(
                 format!("请求头超过 {} KiB", MAX_HEAD / 1024),
             ));
         }
-        let n = std::io::Read::read(io, &mut tmp)
-            .map_err(|e| bad_request(format!("读取请求失败：{e}")))?;
-        if n == 0 {
-            if buf.is_empty() {
-                return Ok(None);
-            }
-            return Err(bad_request("请求在请求头结束前就断了"));
+        if Instant::now() >= deadline {
+            return Err(request_timeout());
         }
-        buf.extend_from_slice(&tmp[..n]);
+        match std::io::Read::read(io, &mut tmp) {
+            Ok(0) => {
+                if buf.is_empty() {
+                    return Ok(None);
+                }
+                return Err(bad_request("请求在请求头结束前就断了"));
+            }
+            Ok(n) => buf.extend_from_slice(&tmp[..n]),
+            Err(e) if is_retryable_sync_read(&e) => wait_sync_read_retry(&e, deadline)?,
+            Err(e) => return Err(bad_request(format!("读取请求失败：{e}"))),
+        }
     }
 }
 
@@ -408,16 +496,22 @@ fn read_body_sync<S: std::io::Read>(
     io: &mut S,
     mut body: Vec<u8>,
     len: usize,
+    deadline: Instant,
 ) -> Result<Vec<u8>, HttpError> {
     let mut tmp = [0u8; 8192];
     while body.len() < len {
-        let want = (len - body.len()).min(tmp.len());
-        let n = std::io::Read::read(io, &mut tmp[..want])
-            .map_err(|e| bad_request(format!("读取请求体失败：{e}")))?;
-        if n == 0 {
-            return Err(bad_request("请求体不完整（Content-Length 与实际长度不符）"));
+        if Instant::now() >= deadline {
+            return Err(request_timeout());
         }
-        body.extend_from_slice(&tmp[..n]);
+        let want = (len - body.len()).min(tmp.len());
+        match std::io::Read::read(io, &mut tmp[..want]) {
+            Ok(0) => {
+                return Err(bad_request("请求体不完整（Content-Length 与实际长度不符）"));
+            }
+            Ok(n) => body.extend_from_slice(&tmp[..n]),
+            Err(e) if is_retryable_sync_read(&e) => wait_sync_read_retry(&e, deadline)?,
+            Err(e) => return Err(bad_request(format!("读取请求体失败：{e}"))),
+        }
     }
     body.truncate(len);
     Ok(body)
@@ -1133,6 +1227,7 @@ fn find_bytes(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{self, Cursor};
 
     const TOKEN: &str = "s3cret-token";
 
@@ -1326,5 +1421,179 @@ mod tests {
         assert!(v.get("memPct").is_some());
         assert!(v.get("rxBps").is_some());
         assert!(v.get("txBps").is_some());
+    }
+
+    #[test]
+    fn request_read_timeout_is_408_with_envelope() {
+        let e = request_timeout();
+        assert_eq!(e.code, 408);
+        assert_eq!(e.kind, "request_timeout");
+        let text = String::from_utf8(e.into_response().to_bytes()).unwrap();
+        assert!(text.starts_with("HTTP/1.1 408 Request Timeout\r\n"), "{text}");
+        assert!(text.contains("\"code\":\"request_timeout\""), "{text}");
+    }
+
+    #[test]
+    fn sync_request_read_parses_head_and_body_before_deadline() {
+        let raw = b"POST /api/v1/tools/patch_config HTTP/1.1\r\nContent-Length: 5\r\n\r\nhello";
+        let mut io = Cursor::new(raw.to_vec());
+        let deadline = Instant::now() + Duration::from_secs(1);
+        let req = read_request_sync_until(&mut io, deadline)
+            .unwrap()
+            .unwrap();
+        assert_eq!(req.head.method, "POST");
+        assert_eq!(req.body, b"hello");
+        assert_eq!(io.position(), raw.len() as u64);
+    }
+
+    /// 模拟阻塞 socket 设置了短轮询读超时后一直没有数据：read 反复返回 WouldBlock
+    struct AlwaysWouldBlock;
+
+    impl std::io::Read for AlwaysWouldBlock {
+        fn read(&mut self, _buf: &mut [u8]) -> io::Result<usize> {
+            Err(io::Error::new(io::ErrorKind::WouldBlock, "轮询超时"))
+        }
+    }
+
+    #[test]
+    fn sync_head_read_times_out_when_no_data_arrives() {
+        let mut io = AlwaysWouldBlock;
+        let started = Instant::now();
+        let err = match read_request_sync_until(&mut io, started + Duration::from_millis(30)) {
+            Ok(_) => panic!("应当超时"),
+            Err(e) => e,
+        };
+        assert_eq!(err.code, 408);
+        assert_eq!(err.kind, "request_timeout");
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    /// 每次 read 只给 1 字节、且字节之间有延迟：模拟慢速滴流客户端
+    struct SlowDrip {
+        data: &'static [u8],
+        pos: usize,
+        delay: Duration,
+    }
+
+    impl std::io::Read for SlowDrip {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            if self.pos >= self.data.len() {
+                return Ok(0);
+            }
+            std::thread::sleep(self.delay);
+            if buf.is_empty() {
+                return Ok(0);
+            }
+            buf[0] = self.data[self.pos];
+            self.pos += 1;
+            Ok(1)
+        }
+    }
+
+    #[test]
+    fn sync_head_deadline_caps_slow_trickle() {
+        // 字节始终在到达，但总时长超过截止时间也必须 408，不能被逐字节到达“续命”
+        let data = b"GET /api/v1/status HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Pad: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n\r\n";
+        let mut io = SlowDrip {
+            data,
+            pos: 0,
+            delay: Duration::from_millis(5),
+        };
+        let deadline = Instant::now() + Duration::from_millis(40);
+        let err = match read_request_sync_until(&mut io, deadline) {
+            Ok(_) => panic!("应当在慢速滴流下超时"),
+            Err(e) => e,
+        };
+        assert_eq!(err.code, 408);
+        assert_eq!(err.kind, "request_timeout");
+        assert!(
+            io.pos < data.len(),
+            "应在读完请求头之前超时，实际读到 {}/{} 字节",
+            io.pos,
+            data.len()
+        );
+    }
+
+    /// 先一次给完请求头（含部分请求体），之后一直返回 TimedOut：覆盖请求体阶段的超时
+    struct HeaderThenStall {
+        header: Vec<u8>,
+        sent: bool,
+    }
+
+    impl std::io::Read for HeaderThenStall {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            if !self.sent {
+                self.sent = true;
+                let n = self.header.len().min(buf.len());
+                buf[..n].copy_from_slice(&self.header[..n]);
+                Ok(n)
+            } else {
+                Err(io::Error::new(io::ErrorKind::TimedOut, "读取超时"))
+            }
+        }
+    }
+
+    #[test]
+    fn sync_body_read_shares_total_deadline() {
+        let header = b"POST /api/v1/tools/patch_config HTTP/1.1\r\nContent-Length: 64\r\n\r\nabc".to_vec();
+        let mut io = HeaderThenStall {
+            header,
+            sent: false,
+        };
+        let err = match read_request_sync_until(&mut io, Instant::now() + Duration::from_millis(30)) {
+            Ok(_) => panic!("应当在请求体读取阶段超时"),
+            Err(e) => e,
+        };
+        assert_eq!(err.code, 408);
+        assert_eq!(err.kind, "request_timeout");
+    }
+
+    #[tokio::test]
+    async fn async_request_read_parses_before_deadline() {
+        let raw = b"POST /api/v1/tools/patch_config HTTP/1.1\r\nContent-Length: 5\r\n\r\nhello";
+        let mut io: &[u8] = raw;
+        let req = read_request_async_timeout(&mut io, Duration::from_millis(100))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(req.head.method, "POST");
+        assert_eq!(req.body, b"hello");
+    }
+
+    #[tokio::test]
+    async fn async_head_read_times_out_when_client_stalls() {
+        // 保持 _client 存活且不写入：服务端读一直 Pending，直到总时限返回 408
+        let (_client, mut server) = tokio::io::duplex(64);
+        let started = Instant::now();
+        let err = match read_request_async_timeout(&mut server, Duration::from_millis(30)).await {
+            Ok(_) => panic!("应当超时"),
+            Err(e) => e,
+        };
+        assert_eq!(err.code, 408);
+        assert_eq!(err.kind, "request_timeout");
+        assert!(started.elapsed() >= Duration::from_millis(20));
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    #[tokio::test]
+    async fn async_head_deadline_caps_slow_trickle() {
+        let (mut client, mut server) = tokio::io::duplex(16);
+        let writer = tokio::spawn(async move {
+            let data = b"GET /api/v1/status HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Pad: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n\r\n";
+            for b in data {
+                if client.write_all(&[*b]).await.is_err() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        });
+        let err = match read_request_async_timeout(&mut server, Duration::from_millis(35)).await {
+            Ok(_) => panic!("应当在慢速滴流下超时"),
+            Err(e) => e,
+        };
+        writer.abort();
+        let _ = writer.await;
+        assert_eq!(err.code, 408);
+        assert_eq!(err.kind, "request_timeout");
     }
 }

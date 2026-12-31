@@ -49,11 +49,11 @@ DataSim is written in Rust for security operations and device-integration testin
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../shared/images/syslog.png" width="440" alt="Syslog page: transport UDP / TCP / TLS / TLCP, send control and message template, live metrics on top"><br><b>Syslog Sending</b>: UDP / TCP / TLS / TLCP transports, 28 template presets (RFC 5424, RFC 3164, CEF, Huawei, …), custom fields, live preview and file data sources (re-read before every start); rate-based sending with optional total count, duration and payload padding.</td>
+<td width="50%" valign="top"><img src="../shared/images/syslog.png" width="440" alt="Syslog page: transport UDP / TCP / TLS / TLCP, send control and message template, live metrics on top"><br><b>Syslog Sending</b>: UDP / TCP / TLS / TLCP transports, 28 template presets (RFC 5424, RFC 3164, CEF, Huawei, …), custom fields, live preview and file data sources (re-read before every start); rate-based sending with optional total count, duration and payload padding; UDP now uses the same framing as TCP, and a message exceeding 65,507 bytes is not sent and raises a warning.</td>
 <td width="50%" valign="top"><img src="../shared/images/certs.png" width="440" alt="Certificates page: RSA / EC / Ed25519 / SM2 / ML-DSA / SLH-DSA algorithms, dual SM certificates, PKCS#12 and ML-KEM key generation"><br><b>Certificates</b>: self-signed RSA / EC / Ed25519 / SM2 / post-quantum ML-DSA and SLH-DSA certificates, SM dual certificates, PKCS#12 and symmetric key export, ML-KEM key generation and self-test; auto-detects local OpenSSL / Tongsuo and bundles Tongsuo 8.5.0 (one engine for SM2 and PQC).</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../shared/images/probe.png" width="440" alt="Cipher probe page: inspects cipher suites, certificate chains and post-quantum support of HTTPS / TLS / TLCP / SSH targets"><br><b>Cipher Probe</b>: probes cipher suites, certificate chains and post-quantum support (ML-KEM / ML-DSA, …) of HTTPS / TLS / TLCP / SSH targets, and reports verdicts against Chinese cryptography-assessment and Classified Protection 2.0 (DJCP) baselines.</td>
+<td width="50%" valign="top"><img src="../shared/images/probe.png" width="440" alt="Cipher probe page: inspects cipher suites, certificate chains and post-quantum support of HTTPS / TLS / TLCP / SSH targets"><br><b>Cipher Probe</b>: probes cipher suites, certificate chains and post-quantum support (ML-KEM / ML-DSA, …) of HTTPS / TLS / TLCP / SSH targets, and reports verdicts against Chinese cryptography-assessment and Classified Protection 2.0 (DJCP) baselines; choose full or standard mode and cap concurrency, plus a separate advisory for retired algorithms (DSA, deprecated DH groups, P-256 / Ed25519, …) that leaves the existing verdicts unchanged.</td>
 <td width="50%" valign="top"><img src="../shared/images/kafka.png" width="440" alt="Kafka producer page: cluster connection, message template, data source and send control"><br><b>Kafka Producer</b>: produces text or Avro (Confluent wire format) messages at a set rate, with SASL authentication, compression and batching; live metrics for produced count, rate, failures, traffic and uptime.</td>
 </tr>
 <tr>
@@ -76,7 +76,7 @@ DataSim is written in Rust for security operations and device-integration testin
 <table>
 <tr>
 <td width="50%" valign="top"><b>Run log and AI access log</b><br>The run log is written to disk in real time with level filtering, search and CSV export; AI access records live in their own pane (time / client / caller IP / tool / result / duration) with secret arguments masked.</td>
-<td width="50%" valign="top"><b>Credential protection</b><br>Passwords, SNMP community strings and authentication passphrases are stored encrypted (Windows: only the current user can decrypt; Linux: key file + AES-256-GCM) and are no longer shown in plain text in lists, logs or AI results.</td>
+<td width="50%" valign="top"><b>Credential protection</b><br>Passwords, SNMP community strings and authentication passphrases are stored encrypted (Windows: only the current user can decrypt; Linux: key file + AES-256-GCM; refusal to encrypt blocks saving rather than falling back to plaintext) and are no longer shown in plain text in lists, logs or AI results.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><b>Task management</b><br>Syslog, SNMP Agent, Trap, Kafka producer and Kafka consumer are independent and can run simultaneously; tasks reset automatically with a log entry when they finish, time out or fail.</td>

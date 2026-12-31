@@ -6,6 +6,7 @@ pub mod fields;
 pub mod generator;
 pub mod logbus;
 pub mod mcp;
+pub mod param_specs;
 pub mod proc;
 pub mod rate;
 pub mod secret;

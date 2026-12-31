@@ -46,7 +46,8 @@ exclude = [
 [dependencies]
 # 国密算法原语（SM2/SM3/SM4/SM9）
 gm-crypto = { path = "../gm-crypto", version = "0.3.13" }
-gm-sm9-rs = { path = "../gm-sm9-rs", version = "0.1", default-features = false, features = ["pure-rust"] }
+# Optional: only pulled in with `features = ["sm9"]` (SM9 IBC/IBSDH suites).
+gm-sm9-rs = { path = "../gm-sm9-rs", version = "0.1", default-features = false, features = ["pure-rust"], optional = true }
 
 # Phase E: `time` is required by `gm_crypto::x509::verify::verify_against_anchors`
 # (the optional `expected_domain` argument and the validity check on the leaf
@@ -72,7 +73,8 @@ sm2 = { version = "0.13", features = ["arithmetic"] }
 # PRF signature variant (E01C/E05A) — we currently use SM3-PRF for
 # all 12 suites per R-5 §8, but the digest infrastructure is
 # already in place for a future SHA-256-PRF feature flag (R-5 §9.1).
-rsa = { version = "0.9", default-features = false, features = ["std", "pem"] }
+# Optional: only pulled in with `features = ["rsa-suite"]` (or the legacy `rsa` feature).
+rsa = { version = "0.9", default-features = false, features = ["std", "pem"], optional = true }
 sha2 = "0.10"
 signature = "2"
 sm3 = "0.5"  # for digest::Digest trait impl on Sm3Digest (R-5 helper)
@@ -175,7 +177,15 @@ tlcp-profiles = ["gm-ca/tlcp-profiles"]
 # non-optional dependency of gm-tlcp (for the production
 # `rsa_helpers::RsaKeyPair`); it's available to integration tests via
 # the regular dep tree.
-rsa = ["gm-ca/rsa"]
+# 2026-12: the `rsa` crate is now optional and gated by `rsa-suite`; the
+# legacy `rsa` feature enables both the production RSA suites and gm-ca/rsa.
+rsa = ["gm-ca/rsa", "rsa-suite"]
+
+# RSA cipher-suite implementation only (pulls in the `rsa` crate).
+rsa-suite = ["dep:rsa"]
+
+# SM9 IBC/IBSDH cipher-suite implementation (pulls in `gm-sm9-rs`).
+sm9 = ["dep:gm-sm9-rs"]
 
 [dev-dependencies]
 # 集成测试用

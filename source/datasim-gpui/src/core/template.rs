@@ -598,3 +598,159 @@ pub const KAFKA_PRESETS: &[Preset] = &[
         desc: "奇安信天眼 NGSOC 的 JSON 告警体",
     },
 ];
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rand::rngs::StdRng;
+    use rand::SeedableRng;
+    fn ctx<'a>() -> RenderCtx<'a> {
+        RenderCtx {
+            hostname: "host-01",
+            ip: "10.0.0.5",
+            app: "sshd",
+            proc_id: "4242",
+            msgid: "SIM",
+            seq: 7,
+            severity: 2,
+            facility: 4,
+            body: Some("login failed"),
+            fields: &[("user", "root"), ("Name", "KeepCase")],
+        }
+    }
+    fn render(tpl: &str, seed: u64) -> String {
+        let mut rng = StdRng::seed_from_u64(seed);
+        Template::new(tpl).render(&ctx(), &mut rng)
+    }
+    #[test]
+    fn template_parses_literals_and_variables() {
+        let t = Template::new("a {{ host }} b {{seq}}");
+        assert_eq!(t.variables(), vec!["host".to_string(), "seq".to_string()]);
+        assert_eq!(render("a {{ host }} b {{seq}}", 0), "a host-01 b 7");
+    }
+    #[test]
+    fn unclosed_braces_stay_literal() {
+        assert_eq!(render("x {{host y", 0), "x {{host y");
+        assert_eq!(render("single { brace } ok", 0), "single { brace } ok");
+    }
+    #[test]
+    fn renders_builtin_fields() {
+        assert_eq!(
+            render("<{{pri}}> {{host}} {{ip}} {{app}} {{proc}} {{msgid}} {{seq}} {{severity}} {{facility}} {{body}}", 0),
+            "<34> host-01 10.0.0.5 sshd 4242 SIM 7 2 4 login failed"
+        );
+        // 别名：hostname / src_ip / appname / procid，以及大小写不敏感的内置变量名
+        assert_eq!(render("{{HOSTNAME}} {{src_ip}} {{appname}} {{procid}}", 0), "host-01 10.0.0.5 sshd 4242");
+    }
+    #[test]
+    fn pri_clamps_out_of_range_values() {
+        let mut c = ctx();
+        c.facility = 24;
+        c.severity = 255;
+        let mut rng = StdRng::seed_from_u64(1);
+        assert_eq!(Template::new("{{pri}}").render(&c, &mut rng), "191");
+    }
+    #[test]
+    fn custom_fields_are_exact_key_lookup() {
+        assert_eq!(
+            render("u={{f:user}} n={{field:Name}} miss={{f:missing}}", 0),
+            "u=root n=KeepCase miss="
+        );
+        // 字段名大小写敏感：f:name 与 f:Name 不同
+        assert_eq!(render("{{f:name}}", 0), "");
+        assert_eq!(render("{{var:Name}}", 0), "KeepCase");
+    }
+    #[test]
+    fn unknown_variable_is_left_verbatim() {
+        assert_eq!(render("{{unknown}} {{Foo}}", 0), "{{unknown}} {{Foo}}");
+    }
+    #[test]
+    fn random_variables_respect_length_and_charset() {
+        let out = render("{{rand:8}}|{{randstr:12}}|{{hex:16}}|{{uuid}}", 42);
+        let parts: Vec<&str> = out.split('|').collect();
+        assert_eq!(parts[0].len(), 8);
+        assert!(parts[0].bytes().all(|b| b.is_ascii_digit()));
+        assert_eq!(parts[1].len(), 12);
+        assert!(parts[1].bytes().all(|b| b.is_ascii_lowercase()));
+        assert_eq!(parts[2].len(), 16);
+        assert!(parts[2]
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
+        assert_eq!(parts[3].len(), 36);
+        assert_eq!(parts[3].matches('-').count(), 4);
+        // 默认值：rand 6 位、randstr 6 位、hex 8 位
+        let out = render("{{rand}}|{{randstr}}|{{hex}}", 1);
+        let lens: Vec<usize> = out.split('|').map(str::len).collect();
+        assert_eq!(lens, vec![6, 6, 8]);
+    }
+    #[test]
+    fn random_variables_clamp_extremes() {
+        let out = render("{{rand:999}}|{{randstr:999}}|{{hex:0}}", 3);
+        let lens: Vec<usize> = out.split('|').map(str::len).collect();
+        assert_eq!(lens, vec![64, 128, 1]);
+    }
+    #[test]
+    fn int_stays_in_range_and_accepts_reversed_bounds() {
+        for seed in 0..64 {
+            let v: i64 = render("{{int:10-20}}", seed).parse().unwrap();
+            assert!((10..=20).contains(&v), "seed {seed}: {v}");
+            let v: i64 = render("{{int:20-10}}", seed).parse().unwrap();
+            assert!((10..=20).contains(&v), "seed {seed}: {v}");
+        }
+    }
+    #[test]
+    fn pick_preserves_case_and_selects_from_list() {
+        for seed in 0..64 {
+            let v = render("{{pick:Allow|Deny|其它}}", seed);
+            assert!(
+                matches!(v.as_str(), "Allow" | "Deny" | "其它"),
+                "seed {seed}: {v}"
+            );
+        }
+    }
+    #[test]
+    fn timestamp_formats_have_expected_shape() {
+        let out = render(
+            "{{ts:unix}}|{{ts:unix_ms}}|{{ts:rfc5424}}|{{ts:rfc3164}}|{{ts:datetime}}|{{ts:slash}}|{{ts:date}}|{{ts:time}}|{{ts:iso}}|{{ts:utc}}|{{ts:cef}}",
+            0,
+        );
+        let p: Vec<&str> = out.split('|').collect();
+        assert!(p[0].parse::<i64>().unwrap() > 1_000_000_000);
+        assert!(p[1].parse::<i64>().unwrap() > 1_000_000_000_000);
+        assert_eq!(p[2].len(), 29);
+        assert!(p[2].contains('T'));
+        assert_eq!(p[3].len(), 15);
+        assert_eq!(p[4].len(), 19);
+        assert_eq!(p[5].len(), 19);
+        assert_eq!(p[6].len(), 10);
+        assert!(p[6].contains('-'));
+        assert_eq!(p[7].len(), 8);
+        assert_eq!(p[8].len(), 23);
+        assert_eq!(p[9].len(), 24);
+        assert!(p[9].ends_with('Z'));
+        assert_eq!(p[10].len(), 20);
+        assert!(p[10].contains(':'));
+        // 未带参数与未知参数走默认格式
+        assert_eq!(render("{{ts}}", 0).len(), 23);
+        assert_eq!(render("{{ts:weird}}", 0).len(), 23);
+    }
+    #[test]
+    fn seeded_render_is_deterministic() {
+        let tpl = "{{rand:10}}|{{pick:a|b|c|d}}|{{int:1-1000}}";
+        assert_eq!(render(tpl, 7), render(tpl, 7));
+    }
+    #[test]
+    fn all_presets_render_without_unresolved_variables() {
+        let mut rng = StdRng::seed_from_u64(2026);
+        for p in SYSLOG_PRESETS.iter().chain(KAFKA_PRESETS.iter()) {
+            let out = Template::new(p.template).render(&ctx(), &mut rng);
+            assert!(!out.is_empty(), "preset {} rendered empty", p.name);
+            // JSON 类模板本身带有嵌套对象的 `}}` 闭合，不能把 `}}` 当作未解析标记；
+            // 未知变量会按 `{{expr}}` 原样保留，检查 `{{` 即可覆盖。
+            assert!(
+                !out.contains("{{"),
+                "preset {} left unresolved variable: {out}",
+                p.name
+            );
+        }
+    }
+}

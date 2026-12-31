@@ -2,7 +2,10 @@
 
 use crate::forms::{self, Tone};
 use crate::icons::icon;
-use crate::probe::{pqc_kind_label, CheckItem, PqcHit, ProbeReport, SshGroup, TlsReport, DISCLAIMER};
+use crate::probe::{
+    pqc_kind_label, CheckItem, LegacyAlarm, PqcHit, ProbeMode, ProbeReport, SshGroup, TlsReport,
+    ALARM_SCOPE_NOTE_SSH, ALARM_SCOPE_NOTE_TLS, DISCLAIMER, MAX_CONCURRENCY,
+};
 use crate::state::num;
 use crate::style::*;
 use crate::App;
@@ -303,6 +306,83 @@ fn pqc_card(s: &Look, rep: &ProbeReport) -> AnyElement {
         .flex_col()
         .gap(px(6.0))
         .child(forms::card_header(s, "cpu", "PQC 抗量子能力", desc))
+        .child(body)
+        .into_any_element()
+}
+
+/// 「淘汰算法」告警卡片（附加信息）：DSA / 已弃用 DH 群 / 非 P-384/P-521 的 ECC；不改判定。
+fn alarms_card(s: &Look, rep: &ProbeReport) -> AnyElement {
+    let (alarms, scope): (&[LegacyAlarm], &str) = if let Some(t) = &rep.tls {
+        (&t.alarms, ALARM_SCOPE_NOTE_TLS)
+    } else if let Some(sh) = &rep.ssh {
+        (&sh.alarms, ALARM_SCOPE_NOTE_SSH)
+    } else {
+        (&[], "")
+    };
+    let mut body = div().flex().flex_col().gap(px(6.0));
+    if alarms.is_empty() {
+        body = body.child(forms::hint(
+            s,
+            "未发现淘汰算法（按本口径覆盖的 DSA / 已弃用 DH 群 / 非 P-384/P-521 的 ECC）。",
+        ));
+    } else {
+        for a in alarms {
+            body = body.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.0))
+                    .px(px(8.0))
+                    .py(px(5.0))
+                    .rounded(px(RADIUS_SM))
+                    .border_1()
+                    .border_color(s.danger.opacity(0.4))
+                    .bg(s.danger.opacity(0.05))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(pill(s, a.category, s.danger))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w(px(0.0))
+                                    .truncate()
+                                    .font_family(MONO)
+                                    .text_size(px(12.0))
+                                    .text_color(s.ink)
+                                    .child(a.item.clone()),
+                            )
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .text_size(px(11.0))
+                                    .text_color(s.ink3)
+                                    .child(a.source),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(11.0))
+                            .text_color(s.ink2)
+                            .child(a.detail.clone()),
+                    ),
+            );
+        }
+    }
+    body = body.child(forms::hint(s, &format!("告警范围说明：{scope}")));
+    forms::card(s)
+        .flex()
+        .flex_col()
+        .gap(px(6.0))
+        .child(forms::card_header(
+            s,
+            "shield-check",
+            "淘汰算法告警（附加信息）",
+            "只加告警，不改密评/等保结论与得分：DSA、已弃用 DH 群、非 P-384/P-521 的 ECC（P-256 / Ed25519 / X25519 等）；配对密码 ECC（SM9 等）无法从对端探测，不在告警范围",
+        ))
         .child(body)
         .into_any_element()
 }
@@ -662,6 +742,7 @@ fn ssh_cards(s: &Look, rep: &ProbeReport) -> Vec<AnyElement> {
     );
 
     out.push(pqc_card(s, rep));
+    out.push(alarms_card(s, rep));
 
     out.push(
         forms::card(s)
@@ -705,6 +786,7 @@ impl App {
         self.probe.host = host.clone();
         self.probe.tab = if self.probe.tab == 1 { 1 } else { 0 };
         self.probe.timeout_ms = self.probe.timeout_ms.clamp(200, 30000);
+        self.probe.concurrency = crate::probe::normalize_concurrency(self.probe.concurrency);
         let file = crate::engine::ProbeFile::from_state(&self.probe);
         match crate::core::config::save("probe", &file) {
             Ok(_) => {
@@ -713,8 +795,8 @@ impl App {
                     crate::core::logbus::Level::Ok,
                     "配置",
                     format!(
-                        "算法探测配置已保存：{} · {}:{} · 超时 {} ms",
-                        kind, file.host, file.port, file.timeout_ms
+                        "算法探测配置已保存：{} · {}:{} · 超时 {} ms · 模式 {} · 并发 {}",
+                        kind, file.host, file.port, file.timeout_ms, file.mode, file.concurrency
                     ),
                 );
                 self.toast_save(true, "算法探测配置已保存", cx);
@@ -794,6 +876,8 @@ impl App {
         let port = self.probe.port;
         let sni = self.probe.sni.clone();
         let timeout = self.probe.timeout_ms;
+        let mode = self.probe.mode;
+        let concurrency = self.probe.concurrency;
         let summary = self.probe.summary.clone();
         let running = self.probe.running;
         let report = self.probe.report.clone();
@@ -919,6 +1003,32 @@ impl App {
                 }
             },
         );
+        let mode_chips = forms::chips(
+            "probe-mode",
+            vec![("完整（full）".to_string(), 0u8), ("标准（standard）".to_string(), 1u8)],
+            if mode == ProbeMode::Standard { 1 } else { 0 },
+            s,
+            cx,
+            |app: &mut App, v: u8| {
+                app.probe.mode = if v == 1 {
+                    ProbeMode::Standard
+                } else {
+                    ProbeMode::Full
+                };
+            },
+        );
+        let concurrency_input = self.text_field(
+            "probe-concurrency",
+            concurrency.to_string(),
+            true,
+            false,
+            window,
+            cx,
+            |app: &mut App, v: String| {
+                let n = num(&v, app.probe.concurrency);
+                app.probe.concurrency = n.clamp(1, MAX_CONCURRENCY);
+            },
+        );
 
         let mut fields_row = div()
             .flex()
@@ -955,6 +1065,18 @@ impl App {
                 forms::input_field(&sni_input, s, 190.0, CONTROL_H, true, false),
             ));
         }
+        fields_row = fields_row
+            .child(forms::field_row(s, "探测模式", mode_chips))
+            .child(forms::field_row(
+                s,
+                "并发上限",
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.0))
+                    .child(forms::input_field(&concurrency_input, s, 78.0, CONTROL_H, true, false))
+                    .child(div().text_size(px(12.0)).text_color(s.ink3).child("1–64（默认 32）")),
+            ));
         let params_card = forms::card(s)
             .flex()
             .flex_col()
@@ -963,9 +1085,12 @@ impl App {
                 s,
                 "shield-check",
                 "对端加密算法探测",
-                "HTTPS/TLS：逐版本逐套件主动握手（含国密 TLCP、TLS 1.3 国密套件与 PQC 抗量子算法）；SSH：读取 banner 与 KEXINIT 全量算法清单（不登录）",
+                "HTTPS/TLS：完整档逐版本逐套件主动握手，标准档每版本精选代表套件（含国密 TLCP、TLS 1.3 国密套件与 PQC 抗量子算法），并发上限 1–64 默认 32；SSH：单连接读取 banner 与 KEXINIT 全量算法清单（不登录），模式与并发仅对 TLS 生效",
             ))
             .child(fields_row)
+            .when(tab == 1, |d| {
+                d.child(forms::hint(s, "SSH 为单连接探测（只读 banner 与 KEXINIT），探测模式与并发上限仅对 HTTPS/TLS 生效。"))
+            })
             .when(!summary.is_empty(), |d| {
                 d.child(forms::status_line(
                     s,
@@ -1015,7 +1140,8 @@ impl App {
                         .child(versions_card(s, t))
                         .child(suites_card(s, t))
                         .child(cert_card(s, t))
-                        .child(pqc_card(s, rep));
+                        .child(pqc_card(s, rep))
+                        .child(alarms_card(s, rep));
                     if !notes.is_empty() {
                         result_col = result_col.child(forms::hint(s, &format!("说明：{notes}")));
                     }
@@ -1030,7 +1156,7 @@ impl App {
                 let tip = if running {
                     "正在探测，请稍候……"
                 } else {
-                    "输入主机与端口后点击右上角「开始探测」。HTTPS/TLS 会逐协议版本、逐套件并附加 PQC 组与签名探测（共约 164 次握手）；SSH 只读取 banner 与 KEXINIT 清单。"
+                    "输入主机与端口后点击右上角「开始探测」。HTTPS/TLS 完整档逐协议版本、逐套件并附加 PQC 组与签名探测（共约 164 次握手），标准档每个协议版本精选代表套件（明显更少握手，保留证书抓取与 PQC 探测）；并发上限 1–64 默认 32。SSH 只读取 banner 与 KEXINIT 清单（单连接）。"
                 };
                 result_col = result_col.child(
                     forms::card(s)

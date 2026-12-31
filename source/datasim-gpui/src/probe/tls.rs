@@ -11,7 +11,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use super::{eval_tls, PqcHit, SuiteHit, TlsReport, Verdict, VersionProbe, SUITES};
+use super::{
+    eval_tls, evaluate_tls_alarms, normalize_concurrency, PqcHit, ProbeMode, SuiteHit, TlsReport, Verdict,
+    VersionProbe, MAX_CONCURRENCY, SUITES,
+};
 
 const V_SSL3: u16 = 0x0300;
 const V_TLS10: u16 = 0x0301;
@@ -58,8 +61,6 @@ const P_TLS12: &str = "TLS 1.2";
 const P_TLS13: &str = "TLS 1.3";
 const P_TLCP: &str = "TLCP";
 
-const MAX_WORKERS: usize = 32;
-
 #[derive(Clone)]
 struct Task {
     protocol: &'static str,
@@ -76,6 +77,96 @@ enum TaskKind {
     Ssl3,
     Tls13,
     Ntls,
+}
+
+/// 标准档精选任务表：(协议名, 期望版本, 套件 id, 任务类型)。
+/// 选取依据：
+/// - 每个现代协议版本（TLS 1.3 / TLS 1.2 / TLCP）保留可代表主流实现的套件（ECDHE-RSA / ECDHE-ECDSA / RSA /
+///   DHE-RSA / DHE-DSS / 国密 SM2·SM4 套件），保证仍能识别协议版本并保留关键合规项（国密、DSA 套件、弱项）；
+/// - 旧 SSL 3.0 / TLS 1.0 / TLS 1.1 保留必要探测（经典 AES-CBC / 3DES / RC4 套件），避免漏掉弱协议；
+/// - PQC 抗量子探测（7 组 + 1 签名）与证书抓取不因档位缩减，独立执行。
+const STANDARD_PLAN: &[(&str, u16, u16, TaskKind)] = &[
+    // TLS 1.3：AES-128-GCM（最常见）/ AES-256-GCM / 国密 SM4-GCM
+    (P_TLS13, V_TLS13, 0x1301, TaskKind::Tls13),
+    (P_TLS13, V_TLS13, 0x1302, TaskKind::Tls13),
+    (P_TLS13, V_TLS13, 0x00C6, TaskKind::Tls13),
+    // TLCP：SM2 GCM（ECC / ECDHE）与 RSA-SM4-GCM
+    (P_TLCP, V_NTLS, 0xE053, TaskKind::Ntls),
+    (P_TLCP, V_NTLS, 0xE051, TaskKind::Ntls),
+    (P_TLCP, V_NTLS, 0xE059, TaskKind::Ntls),
+    // TLS 1.2：ECDHE-RSA/ECDSA GCM、CHACHA20、ECDHE-RSA-CBC、DHE-RSA/DHE-DSS GCM、RSA GCM/CBC
+    (P_TLS12, V_TLS12, 0xC02F, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0xC030, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0xC02B, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0xC02C, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0xC013, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0xCCA8, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0x009E, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0x00A2, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0x009C, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0x009D, TaskKind::Tls12),
+    (P_TLS12, V_TLS12, 0x003C, TaskKind::Tls12),
+    // TLS 1.1：AES-CBC / ECDHE / DHE / 3DES
+    (P_TLS11, V_TLS11, 0x002F, TaskKind::Legacy11),
+    (P_TLS11, V_TLS11, 0x0035, TaskKind::Legacy11),
+    (P_TLS11, V_TLS11, 0xC013, TaskKind::Legacy11),
+    (P_TLS11, V_TLS11, 0x0033, TaskKind::Legacy11),
+    (P_TLS11, V_TLS11, 0x000A, TaskKind::Legacy11),
+    // TLS 1.0
+    (P_TLS10, V_TLS10, 0x002F, TaskKind::Legacy10),
+    (P_TLS10, V_TLS10, 0x0035, TaskKind::Legacy10),
+    (P_TLS10, V_TLS10, 0xC013, TaskKind::Legacy10),
+    (P_TLS10, V_TLS10, 0x0033, TaskKind::Legacy10),
+    (P_TLS10, V_TLS10, 0x000A, TaskKind::Legacy10),
+    // SSL 3.0：3DES / RC4
+    (P_SSLV3, V_SSL3, 0x000A, TaskKind::Ssl3),
+    (P_SSLV3, V_SSL3, 0x0005, TaskKind::Ssl3),
+];
+
+fn mk_task(protocol: &'static str, expected_ver: u16, suite: u16, kind: TaskKind, tasks: &mut Vec<Task>) {
+    tasks.push(Task {
+        protocol,
+        expected_ver,
+        suite,
+        kind,
+    });
+}
+
+/// 纯函数任务规划（可单测）：full = 现有全量 SUITES 逐套件枚举；standard = 每个协议版本精选代表套件。
+fn plan_tasks(mode: ProbeMode) -> Vec<Task> {
+    let mut tasks: Vec<Task> = Vec::new();
+    match mode {
+        ProbeMode::Full => {
+            for s in SUITES.iter().filter(|s| s.is_tls12_family()) {
+                mk_task(P_TLS12, V_TLS12, s.id, TaskKind::Tls12, &mut tasks);
+            }
+            for s in SUITES.iter().filter(|s| s.is_legacy()) {
+                mk_task(P_TLS11, V_TLS11, s.id, TaskKind::Legacy11, &mut tasks);
+                mk_task(P_TLS10, V_TLS10, s.id, TaskKind::Legacy10, &mut tasks);
+            }
+            // SSL 3.0：仅用经典套件试水，不作为枚举重点（与历史行为一致）
+            for id in [0x000Au16, 0x0005, 0x0004, 0x0009] {
+                mk_task(P_SSLV3, V_SSL3, id, TaskKind::Ssl3, &mut tasks);
+            }
+            for s in SUITES.iter().filter(|s| s.is_tls13()) {
+                mk_task(P_TLS13, V_TLS13, s.id, TaskKind::Tls13, &mut tasks);
+            }
+            for s in SUITES.iter().filter(|s| s.is_ntls()) {
+                mk_task(P_TLCP, V_NTLS, s.id, TaskKind::Ntls, &mut tasks);
+            }
+        }
+        ProbeMode::Standard => {
+            for &(protocol, ver, suite, kind) in STANDARD_PLAN {
+                mk_task(protocol, ver, suite, kind, &mut tasks);
+            }
+        }
+    }
+    tasks
+}
+
+/// PQC 并发工作线程数：受并发上限约束，且不超过任务总数（7 组 + 1 签名 = 8）
+fn pqc_workers(max_workers: usize, jobs: usize) -> usize {
+    max_workers.clamp(1, MAX_CONCURRENCY).min(jobs.max(1))
 }
 
 #[derive(Clone)]
@@ -573,53 +664,63 @@ fn native_cert(addr: SocketAddr, host: &str, sni: &str, timeout: Duration) -> Re
 ///    支持该组的服务端会回 HelloRetryRequest 并在 key_share.selected_group 回选该组；
 /// 2) 用只含 ML-DSA（0x0904-0x0906）的 signature_algorithms 发起 TLS 1.3 握手，
 ///    服务端仍返回 ServerHello 说明其具备 ML-DSA / SLH-DSA 抗量子证书。
-fn probe_pqc(addr: SocketAddr, sni: &str, timeout: Duration) -> (Vec<PqcHit>, usize, usize) {
+fn probe_pqc(addr: SocketAddr, sni: &str, timeout: Duration, max_workers: usize) -> (Vec<PqcHit>, usize, usize) {
     let group_hits: Mutex<Vec<u16>> = Mutex::new(Vec::new());
     let sig_ok = AtomicBool::new(false);
     let total = PQC_GROUPS.len() + 1;
+    // 7 个 PQC 群 + 1 个 ML-DSA 签名探测作为统一任务池，由受并发上限约束的工作线程领取
+    let next = AtomicUsize::new(0);
+    let workers = pqc_workers(max_workers, total);
     std::thread::scope(|scope| {
-        for &(gid, _, _) in PQC_GROUPS.iter() {
+        for _ in 0..workers {
             let group_hits = &group_hits;
-            scope.spawn(move || {
-                let hello = build_hello_with(
-                    V_TLS12,
-                    V_TLS10,
-                    &[0x1301],
-                    Some(sni),
-                    true,
-                    &[gid],
-                    KeyShareMode::Empty,
-                    &STD_SIGS,
-                );
-                if let Reply::Selected {
-                    hrr: true,
-                    selected_group: Some(g),
-                    ..
-                } = do_handshake(addr, timeout, &hello, false)
-                {
-                    if g == gid {
-                        group_hits.lock().unwrap_or_else(|e| e.into_inner()).push(gid);
+            let sig_ok = &sig_ok;
+            let next = &next;
+            scope.spawn(move || loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                if i >= total {
+                    break;
+                }
+                if i < PQC_GROUPS.len() {
+                    let (gid, _, _) = PQC_GROUPS[i];
+                    let hello = build_hello_with(
+                        V_TLS12,
+                        V_TLS10,
+                        &[0x1301],
+                        Some(sni),
+                        true,
+                        &[gid],
+                        KeyShareMode::Empty,
+                        &STD_SIGS,
+                    );
+                    if let Reply::Selected {
+                        hrr: true,
+                        selected_group: Some(g),
+                        ..
+                    } = do_handshake(addr, timeout, &hello, false)
+                    {
+                        if g == gid {
+                            group_hits.lock().unwrap_or_else(|e| e.into_inner()).push(gid);
+                        }
+                    }
+                } else {
+                    let sig_ids: Vec<u16> = PQC_SIG_ALGS.iter().map(|x| x.0).collect();
+                    let hello = build_hello_with(
+                        V_TLS12,
+                        V_TLS10,
+                        &[0x1301],
+                        Some(sni),
+                        true,
+                        &[0x001d, 0x0017, 0x0018],
+                        KeyShareMode::X25519,
+                        &sig_ids,
+                    );
+                    if let Reply::Selected { hrr: false, .. } = do_handshake(addr, timeout, &hello, false) {
+                        sig_ok.store(true, Ordering::Relaxed);
                     }
                 }
             });
         }
-        let sig_ok = &sig_ok;
-        scope.spawn(move || {
-            let sig_ids: Vec<u16> = PQC_SIG_ALGS.iter().map(|x| x.0).collect();
-            let hello = build_hello_with(
-                V_TLS12,
-                V_TLS10,
-                &[0x1301],
-                Some(sni),
-                true,
-                &[0x001d, 0x0017, 0x0018],
-                KeyShareMode::X25519,
-                &sig_ids,
-            );
-            if let Reply::Selected { hrr: false, .. } = do_handshake(addr, timeout, &hello, false) {
-                sig_ok.store(true, Ordering::Relaxed);
-            }
-        });
     });
     let found = group_hits.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let mut hits = Vec::new();
@@ -651,6 +752,18 @@ pub fn probe_all(
     sni: &str,
     timeout: Duration,
 ) -> Result<(TlsReport, Verdict), String> {
+    probe_all_with(host, port, sni, timeout, ProbeMode::Full, super::DEFAULT_CONCURRENCY)
+}
+
+/// 带探测档位与并发上限的 TLS 探测入口（full 档 + 默认并发 32 与历史 `probe_all` 行为一致）。
+pub fn probe_all_with(
+    host: &str,
+    port: u16,
+    sni: &str,
+    timeout: Duration,
+    mode: ProbeMode,
+    concurrency: usize,
+) -> Result<(TlsReport, Verdict), String> {
     let addrs = resolve(host, port)?;
     if addrs.is_empty() {
         return Err("主机没有可用地址".into());
@@ -671,44 +784,15 @@ pub fn probe_all(
     let addr = addr.ok_or_else(|| format!("无法连接 {host}:{port}：{last_err}"))?;
 
     let sni_host = sni.trim();
-    let mut tasks: Vec<Task> = Vec::new();
-    let mk = |protocol: &'static str,
-                  expected_ver: u16,
-                  suite: u16,
-                  kind: TaskKind,
-                  tasks: &mut Vec<Task>| {
-        tasks.push(Task {
-            protocol,
-            expected_ver,
-            suite,
-            kind,
-        })
-    };
-
-    for s in SUITES.iter().filter(|s| s.is_tls12_family()) {
-        mk(P_TLS12, V_TLS12, s.id, TaskKind::Tls12, &mut tasks);
-    }
-    for s in SUITES.iter().filter(|s| s.is_legacy()) {
-        mk(P_TLS11, V_TLS11, s.id, TaskKind::Legacy11, &mut tasks);
-        mk(P_TLS10, V_TLS10, s.id, TaskKind::Legacy10, &mut tasks);
-    }
-    // SSL 3.0：仅用经典套件试水，不作为枚举重点
-    for id in [0x000Au16, 0x0005, 0x0004, 0x0009] {
-        mk(P_SSLV3, V_SSL3, id, TaskKind::Ssl3, &mut tasks);
-    }
-    for s in SUITES.iter().filter(|s| s.is_tls13()) {
-        mk(P_TLS13, V_TLS13, s.id, TaskKind::Tls13, &mut tasks);
-    }
-    for s in SUITES.iter().filter(|s| s.is_ntls()) {
-        mk(P_TLCP, V_NTLS, s.id, TaskKind::Ntls, &mut tasks);
-    }
-
+    let tasks = plan_tasks(mode);
     let total = tasks.len();
     let tasks = Arc::new(tasks);
     let next = Arc::new(AtomicUsize::new(0));
     let hits: Arc<Mutex<Vec<Hit>>> = Arc::new(Mutex::new(Vec::new()));
     let failures: Arc<Mutex<HashMap<&'static str, String>>> = Arc::new(Mutex::new(HashMap::new()));
-    let workers = MAX_WORKERS.min(total.max(1));
+    // 并发上限：默认 32（与历史硬编码一致），可配置 1..=64；超过任务数时按任务数开线程
+    let concurrency = normalize_concurrency(concurrency);
+    let workers = concurrency.min(total.max(1));
 
     std::thread::scope(|scope| {
         for _ in 0..workers {
@@ -868,7 +952,7 @@ pub fn probe_all(
     }
 
     // —— PQC 抗量子能力探测（ML-KEM / Kyber 混合组 + ML-DSA 签名）——
-    let (mut pqc, pqc_total, pqc_hit) = probe_pqc(addr, sni_host, timeout);
+    let (mut pqc, pqc_total, pqc_hit) = probe_pqc(addr, sni_host, timeout, concurrency);
     if let Some(c) = &cert {
         let low = c.pk_alg.to_ascii_lowercase();
         if low.contains("ml-dsa")
@@ -899,8 +983,10 @@ pub fn probe_all(
     }
 
     let probes_hit = hits.len() + pqc_hit;
+    let alarms = evaluate_tls_alarms(&suites, cert.as_ref());
     let report = TlsReport {
         sni: sni_host.to_string(),
+        mode,
         versions,
         suites,
         cert,
@@ -910,7 +996,62 @@ pub fn probe_all(
         probes_hit,
         notes,
         pqc,
+        alarms,
     };
     let verdict = eval_tls(&report);
     Ok((report, verdict))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plan_full_is_legacy_enumeration_and_standard_is_strictly_smaller() {
+        let full = plan_tasks(ProbeMode::Full);
+        let standard = plan_tasks(ProbeMode::Standard);
+        assert!(standard.len() < full.len(), "standard({}) 应明显少于 full({})", standard.len(), full.len());
+        assert_eq!(standard.len(), STANDARD_PLAN.len());
+        assert!(standard.len() * 2 <= full.len(), "标准档握手数应约为完整档一半或更少");
+
+        // full = 历史全量：TLS1.2 家族 + 旧版 ×2 + SSL3 四个 + TLS1.3 + TLCP 全量
+        let n12 = SUITES.iter().filter(|s| s.is_tls12_family()).count();
+        let nleg = SUITES.iter().filter(|s| s.is_legacy()).count();
+        let n13 = SUITES.iter().filter(|s| s.is_tls13()).count();
+        let nntls = SUITES.iter().filter(|s| s.is_ntls()).count();
+        assert_eq!(full.len(), n12 + nleg * 2 + 4 + n13 + nntls);
+
+        // 标准档仍覆盖每个协议版本，且每个版本至少一个任务：不会漏掉协议版本识别
+        for proto in [P_TLS13, P_TLCP, P_TLS12, P_TLS11, P_TLS10, P_SSLV3] {
+            assert!(standard.iter().any(|t| t.protocol == proto), "标准档缺少协议版本 {proto}");
+            assert!(full.iter().any(|t| t.protocol == proto));
+        }
+        // 标准档每个套件都是 SUITES 中已知套件，避免拼写错误导致永远协商失败
+        for t in &standard {
+            assert!(SUITES.iter().any(|s| s.id == t.suite), "未知套件 id 0x{:04X}", t.suite);
+        }
+        // 标准档保留现代协议代表套件（TLS1.3 AES-128-GCM、TLS1.2 ECDHE-RSA-GCM、TLCP 国密）
+        assert!(standard.iter().any(|t| t.protocol == P_TLS13 && t.suite == 0x1301));
+        assert!(standard.iter().any(|t| t.protocol == P_TLS12 && t.suite == 0xC02F));
+        assert!(standard.iter().any(|t| t.protocol == P_TLCP && t.suite == 0xE053));
+        // 标准档保留旧协议必要探测（TLS1.0/1.1/SSL3）
+        assert!(standard.iter().any(|t| t.protocol == P_SSLV3));
+        assert!(standard.iter().any(|t| t.protocol == P_TLS10));
+        assert!(standard.iter().any(|t| t.protocol == P_TLS11));
+        // 纯函数：重复调用结果稳定
+        assert_eq!(plan_tasks(ProbeMode::Standard).len(), standard.len());
+        assert_eq!(plan_tasks(ProbeMode::Full).len(), full.len());
+    }
+
+    #[test]
+    fn pqc_workers_respect_configured_cap_and_job_count() {
+        // 7 组 + 1 签名 = 8 个任务；默认并发 32 时每任务一个线程（≤8）
+        assert_eq!(pqc_workers(32, 8), 8);
+        assert_eq!(pqc_workers(0, 8), 1, "非法并发回退最小值，不无限并发");
+        assert_eq!(pqc_workers(1, 8), 1);
+        assert_eq!(pqc_workers(2, 8), 2);
+        assert_eq!(pqc_workers(64, 8), 8);
+        assert_eq!(pqc_workers(1000, 100), 64, "超过上限 64 必须被夹住");
+        assert_eq!(pqc_workers(64, 0), 1);
+    }
 }

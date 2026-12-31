@@ -1,4 +1,4 @@
-# DataSim 3.9.1 —— Linux 无界面版（datasim）使用与部署手册
+# DataSim 3.10.0 —— Linux 无界面版（datasim）使用与部署手册
 
 单个可执行文件 `datasim`，内含三种角色：
 
@@ -24,8 +24,8 @@
 
 ### 1.2 快速安装（root）
 ```bash
-tar xzf datasim-3.9.1-linux-x86_64.tar.gz
-cd datasim-3.9.1-linux-x86_64
+tar xzf datasim-3.10.0-linux-x86_64.tar.gz
+cd datasim-3.10.0-linux-x86_64
 sudo bash install.sh          # 装 /usr/local/bin/datasim、建 datasim 用户、装 systemd 单元
 sudo systemctl enable --now datasim
 sudo -u datasim DATASIM_HOME=/var/lib/datasim datasim api info
@@ -48,7 +48,7 @@ DATASIM_HOME=/tmp/ds ./datasim daemon      # 停止：Ctrl-C 或 POST /api/v1/sh
 ### 2.1 守护进程与自动发现
 `datasim daemon --detach` 启动后写入 `$DATASIM_HOME/run/daemon.json`（0600）：
 ```json
-{ "pid": 17654, "version": "3.9.1", "url": "https://127.0.0.1:18765", "listen": "127.0.0.1:18765",
+{ "pid": 17654, "version": "3.10.0", "url": "https://127.0.0.1:18765", "listen": "127.0.0.1:18765",
   "tls": { "mode": "tls", "certFile": "/var/lib/datasim/pki/api-server.crt", "spkiSha256": "016a96…" },
   "tokenFile": "/var/lib/datasim/run/api_token" }
 ```
@@ -94,13 +94,14 @@ datasim snmp agent start|stop|status ; snmp trap send ; snmp get|walk --target �
 datasim cert list|generate|delete|export ; cert engine list|probe|set
 datasim oid list|random|import|export|upsert|delete|clear
 datasim kem generate --algo ml-kem-768 --name N
-datasim probe tls|ssh --target host:port
+datasim probe tls|ssh --target host:port [--mode full|standard] [--concurrency 1..64]
 datasim monitor show [--watch] | history | export --csv F | alerts
 datasim api info | api tls status|self-signed|use|set|reload
 ```
 全局选项：`--json`、`--quiet`、`--timeout <秒>`、`--local`（进程内执行，不连 daemon）、`--url/--token/--cacert/--insecure/--client-cert/--client-key`、`--home <目录>`（须写在最前）。
 退出码：`0` 成功｜`1` 参数/校验错误｜`2` 执行失败或 HTTP 错误｜`3` 连不上 daemon（未发现 `daemon.json` 或缺 Token）。
 口令类参数（`--community/--auth-pass/--priv-pass/--p12-password`）支持 `@env:VAR`、`@file:path`、`@stdin`，避免进 shell 历史。
+- 算法探测：`probe tls` 支持 `--mode full|standard`（默认 `full` 完整枚举；`standard` 每个协议版本精选代表套件、握手更少，仍保留证书抓取与 PQC 探测）与 `--concurrency N`（1–64，默认 32，PQC 同受上限）；`probe ssh` 为单连接探测，两项仅校验并忽略。报告新增「淘汰算法告警」（DSA、已弃用 DH 群、除 P-384/P-521 外的素域 ECC，如 P-256/Ed25519 等），仅作附加信息，不改变密评/等保结论；SM2 不误报，配对密码（SM9 等）不在探测范围；TLS ≤1.2 的 ECDHE 套件不绑定曲线、DHE 位长不能仅凭套件名判定。
 
 ### 2.5 持续监控（CPU / 内存 / 磁盘 / 网络）
 - 默认开启：1 s 采样；内存保留 1 h；每 5 s 追加一行 CSV 到 `logs/monitor/monitor-YYYYMMDD.csv`（保留 7 天、单文件 >64 MiB 轮转）；阈值：CPU/内存/磁盘使用率 90%、网络错包 100/s，连续 5 次超阈 → 运行日志 Warn（分类「监控」）+ 告警环（最近 50 条），同指标 60 s 冷却。
@@ -167,19 +168,20 @@ Restart=on-failure  RestartSec=2  TimeoutStopSec=15  LimitNOFILE=65536
 | GET | `/api/v1/monitor/export?minutes=60&format=csv` | 历史 CSV 导出（`text/csv`） |
 | POST | `/api/v1/shutdown` | 优雅停止（仅回环来源 + Token） |
 
-状态码：200（含业务失败 `isError:true`）/ 400 / 401 / 403 / 404 / 405 / 413（体 >1 MiB）/ 431 / 500；错误信封 `{"error":{"code","message"}}`。单连接一个请求（`Connection: close`），不支持 keep-alive/chunked。
+状态码：200（含业务失败 `isError:true`）/ 400 / 401 / 403 / 404 / 405 / 408（读取请求超时 `request_timeout`）/ 413（体 >1 MiB）/ 431 / 500；错误信封 `{"error":{"code","message"}}`。单连接一个请求（`Connection: close`），不支持 keep-alive/chunked。
+读取时限：每条连接读取请求头与请求体的总时限为 **15 秒**，超时返回 HTTP 408；该时限只限制读取请求，不限制工具执行（最长 150 秒）与响应写回。运行日志中的换行、Unicode 行分隔符（U+2028/U+2029）与双向控制字符会被安全替换，防止伪造日志行。
 **注意**：`POST /api/v1/config/validate` 是 POST（GET 返回 405）；工具级参数错误放在 `text` 里（HTTP 仍是 200）。
 
 ---
 
 ## 5. 与 Windows 版的差异
 
-| 项 | Windows GPUI 3.9.1 | Linux 无界面版 3.9.1 |
+| 项 | Windows GPUI 3.10.0 | Linux 无界面版 3.10.0 |
 |---|---|---|
 | 界面 | GPUI 桌面窗口 | 无界面：CLI + MCP + HTTPS REST |
 | 运行态宿主 | GUI 进程（`--mcp` 走文件桥） | `datasim daemon`（CLI/MCP 走 HTTPS，`--local` 进程内兜底） |
 | MCP 工具数 | 37 | 39（+ `monitor_current`/`monitor_history`，只读） |
-| 敏感字段加密 | DPAPI `enc:v1:` | keyfile AES-256-GCM `enc:kf:v1:`（`data/secret.key` 0600；两平台密文互不通用，解不开显示占位符） |
+| 敏感字段加密 | DPAPI `enc:v1:` | keyfile AES-256-GCM `enc:kf:v1:`（`data/secret.key` 0600；两平台密文互不通用，解不开显示占位符）；两平台加密失败均拒绝保存并提示，不再明文落盘（历史明文仍可读） |
 | 持续监控 | 无 | CPU/内存/磁盘/网络/自身资源，CLI+REST+MCP+CSV 落盘 |
 | 配置段 | 8 段（+settings） | +`monitor` +`api`（共 10 段可见于 config get/set） |
 | 数据根 | exe 同级 `data/`、`logs/` | `$DATASIM_HOME/{data,logs,run,pki}`（root 默认 `/var/lib/datasim`） |
@@ -207,17 +209,17 @@ Restart=on-failure  RestartSec=2  TimeoutStopSec=15  LimitNOFILE=65536
 ```bash
 bash scripts/build-linux.sh            # 产物 target/x86_64-unknown-linux-gnu/release/datasim
 bash scripts/build-linux.sh --offline  # 离线（依赖已在 cargo 缓存时）
-bash scripts/package-linux.sh          # 产物 dist/linux-x86_64/datasim-3.9.1-linux-x86_64.tar.gz
+bash scripts/package-linux.sh          # 产物 dist/linux-x86_64/datasim-3.10.0-linux-x86_64.tar.gz
 ```
 - 构建脚本要点：仓库 `.cargo/config.toml` 是 Windows 专属（`[build] target=windows-gnu`、`[env] GCC_EXEC_PREFIX` 指向 mingw），Linux 下直接 `cargo build` 会链接失败（gcc 找不到 `liblto_plugin.so`）；脚本改为**在仓库上级目录用 `--manifest-path` 调用 cargo** 绕开，并用 `--config` 注入 crates 镜像（默认 rsproxy；若 504 可换 USTC：见 `scripts/build-linux.sh` 注释）。
 - 构建机缺省离线安装 rustup：`RUSTUP_DIST_SERVER=https://mirrors.ustc.edu.cn/rust-static RUSTUP_UPDATE_ROOT=https://mirrors.ustc.edu.cn/rust-static/rustup`。
 
 ---
 
-## 8. 交付物与 MD5（3.9.1 Linux）
+## 8. 交付物与 MD5（3.10.0 Linux）
 | 文件 | 大小 | MD5 |
 |---|---|---|
 | `datasim`（二进制，tar 内） | 5,103,448 B | `c1a448739deb814d0cbd684cc35857d9` |
-| `datasim-3.9.1-linux-x86_64.tar.gz` | ≈2.4 MB | 见归档同目录 `MD5SUMS.txt` |
+| `datasim-3.10.0-linux-x86_64.tar.gz` | 见归档同目录 `MD5SUMS.txt` | 见归档同目录 `MD5SUMS.txt` |
 
 验收摘要：Linux `build-linux.sh` 0 error / 0 warning；`datasim selftest` 9/9；MCP local 22/22；MCP 经 daemon（HTTPS + HttpBackend）20/20；REST（TLS/鉴权/状态码/热重载/kill -9 自愈/跨进程长任务）23/23；单元测试 21 passed；Windows GUI e2e 201/201。

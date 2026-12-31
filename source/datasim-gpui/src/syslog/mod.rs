@@ -95,7 +95,8 @@ pub struct SyslogConfig {
     pub eps: f64,
     /// TCP/TLS 并发连接数
     pub connections: usize,
-    /// 补齐字节数：仅流式发送（TCP/TLS/TLCP）生效，在 `frame()` 中把报文补到该字节数；UDP 不使用（0 = 不填充）
+    /// 补齐字节数：在 `frame()` 中把报文补到该字节数（不含帧头，0 = 不填充）；
+    /// UDP 会按帧格式扣除 Newline / OctetCounting 帧头空间（最大补到 65506 / 65501），保证数据报不超过 65507 字节
     pub pad_to: usize,
     /// 持续时间（秒），0 表示不限
     pub duration_secs: u64,
