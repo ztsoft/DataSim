@@ -86,16 +86,16 @@ DataSim is written in Rust for security operations and device-integration testin
 
 ## 📦 Download
 
-The latest release is on [GitHub Releases](https://github.com/ztsoft/DataSim/releases/latest) (currently `v3.9.1`). Each edition ships as one complete package — extract and go.
+This edition is `v3.10.0`; see [GitHub Releases](https://github.com/ztsoft/DataSim/releases/latest) for the latest published release. Each edition ships as one complete package — extract and go.
 
 | Asset | Contents | Size | MD5 |
 | --- | --- | --- | --- |
-| `DataSim-3.9.1-Windows-x64.zip` | Windows complete package: `datasim-gpui.exe`, `使用说明.html`, `变更说明-v3.9.1.html`, `LICENSE`, `tools\tongsuo\` (Tongsuo 8.5.0), `MD5SUMS.txt` | 11,441,082 B | `baa48bf0a1a1e292f777885ec5a9d370` |
-| `datasim-3.9.1-linux-x86_64.tar.gz` | Linux complete package: `datasim`, `install.sh`, `systemd/`, `使用说明.html`, `README.md`, `变更说明-v3.9.1.html`, `LICENSE`, `MD5SUMS.txt` | 2,439,122 B | `d0c558975b7f10e9c35e0463beecb947` |
-| `DataSim-3.9.1-ReleaseNotes.html` | Release notes, web version (same file as inside both packages) | 7,962 B | `95c05246f938cde749f25e44b395d443` |
+| `DataSim-3.10.0-Windows-x64.zip` | Windows complete package: `datasim-gpui.exe`, `使用说明.html`, `变更说明-v3.10.0.html`, `LICENSE`, `tools\tongsuo\` (Tongsuo 8.5.0), `MD5SUMS.txt` | 11,346,000 B | `db0e64ca7b853fe9c5614e4a60192843` |
+| `datasim-3.10.0-linux-x86_64.tar.gz` | Linux complete package: `datasim`, `install.sh`, `systemd/`, `使用说明.html`, `README.md`, `变更说明-v3.10.0.html`, `LICENSE`, `MD5SUMS.txt` | 2,394,261 B | `e1a23af54f77f63dd75c9ead6cba4e1a` |
+| `DataSim-3.10.0-ReleaseNotes.html` | Release notes, web version (same file as inside both packages) | 8,109 B | `8f75f5a1512f5386295a2bd41dce2def` |
 | `MD5SUMS.txt` | Checksums for the assets above | — | — |
 
-- **Windows**: unzip `DataSim-3.9.1-Windows-x64.zip` and double-click `datasim-gpui.exe` (portable — no registry writes, no service). On first run it creates `data\` and `logs\` next to the exe. The bundled Tongsuo 8.5.0 (`tools\tongsuo\`) is used automatically when kept next to the exe, for SM2 and post-quantum ML-DSA / SLH-DSA certificate generation; you can also point to another OpenSSL 3.x / Tongsuo engine on the Certificates page.
+- **Windows**: unzip `DataSim-3.10.0-Windows-x64.zip` and double-click `datasim-gpui.exe` (portable — no registry writes, no service). On first run it creates `data\` and `logs\` next to the exe. The bundled Tongsuo 8.5.0 (`tools\tongsuo\`) is used automatically when kept next to the exe, for SM2 and post-quantum ML-DSA / SLH-DSA certificate generation; you can also point to another OpenSSL 3.x / Tongsuo engine on the Certificates page.
 - **Linux**: untar, then `sudo bash install.sh` (installs `datasim`, creates the `datasim` user and the systemd unit), or run `./datasim --home /tmp/ds daemon --detach` for a quick try.
 - **Verify**: each complete package carries its own `MD5SUMS.txt`; after extracting, run `md5sum -c MD5SUMS.txt`, or compare with `certutil -hashfile <file> MD5` on Windows cmd. The repository-root `MD5SUMS.txt` lists the same values.
 
@@ -114,7 +114,7 @@ Passwords, SNMP community strings and authentication passphrases are stored encr
 
 | Document | Overview |
 | --- | --- |
-| [Release notes v3.9.1](../shared/变更说明-v3.9.1.html) | Business summary of this release: security, stability, UX, Linux headless edition, package verification (Chinese) |
+| [Release notes v3.10.0](../shared/变更说明-v3.10.0.html) | Business summary of this release: two probe profiles and deprecated-algorithm warnings, security hardening, CI consistency, dependency slimming, Linux headless edition, package verification (Chinese) |
 | [Linux illustrated manual](../linux/docs/使用说明-linux.html) · [Deployment guide](../linux/docs/README-linux.md) | Install, daemon with HTTPS / mTLS / TLCP, CLI, MCP access, continuous monitoring, REST API, troubleshooting (Chinese) |
 | [Linux headless design](../linux/docs/datasim-linux-headless-design-2026-12-26.md) | Architecture trade-offs and decisions (v4 final, Chinese) |
 | [Functional spec](../windows/spec/01-功能规格.md) · [UI spec](../windows/spec/02-界面规格.md) | Page-by-page features, input constraints and UI rules (Chinese) |

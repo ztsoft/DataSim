@@ -86,16 +86,16 @@ DataSim 用 Rust 编写，面向安全运营与设备对接测试：在一台机
 
 ## 📦 下载
 
-最新版本见 [GitHub Releases](https://github.com/ztsoft/DataSim/releases/latest)（当前 `v3.9.1`）。两种形态各打一个完整包，解压即用。
+本版为 `v3.10.0`，最新发布见 [GitHub Releases](https://github.com/ztsoft/DataSim/releases/latest)。两种形态各打一个完整包，解压即用。
 
 | 附件 | 内容 | 大小 | MD5 |
 | --- | --- | --- | --- |
-| `DataSim-3.9.1-Windows-x64.zip` | Windows 完整包：`datasim-gpui.exe`、`使用说明.html`、`变更说明-v3.9.1.html`、`LICENSE`、`tools\tongsuo\`（铜锁 8.5.0）、`MD5SUMS.txt` | 11,441,082 B | `baa48bf0a1a1e292f777885ec5a9d370` |
-| `datasim-3.9.1-linux-x86_64.tar.gz` | Linux 完整包：`datasim`、`install.sh`、`systemd/`、`使用说明.html`、`README.md`、`变更说明-v3.9.1.html`、`LICENSE`、`MD5SUMS.txt` | 2,439,122 B | `d0c558975b7f10e9c35e0463beecb947` |
-| `DataSim-3.9.1-ReleaseNotes.html` | 变更说明网页版（与包内同名文件一致） | 7,962 B | `95c05246f938cde749f25e44b395d443` |
+| `DataSim-3.10.0-Windows-x64.zip` | Windows 完整包：`datasim-gpui.exe`、`使用说明.html`、`变更说明-v3.10.0.html`、`LICENSE`、`tools\tongsuo\`（铜锁 8.5.0）、`MD5SUMS.txt` | 11,346,000 B | `db0e64ca7b853fe9c5614e4a60192843` |
+| `datasim-3.10.0-linux-x86_64.tar.gz` | Linux 完整包：`datasim`、`install.sh`、`systemd/`、`使用说明.html`、`README.md`、`变更说明-v3.10.0.html`、`LICENSE`、`MD5SUMS.txt` | 2,394,261 B | `e1a23af54f77f63dd75c9ead6cba4e1a` |
+| `DataSim-3.10.0-ReleaseNotes.html` | 变更说明网页版（与包内同名文件一致） | 8,109 B | `8f75f5a1512f5386295a2bd41dce2def` |
 | `MD5SUMS.txt` | 上述附件的校验清单 | — | — |
 
-- **Windows**：解压 `DataSim-3.9.1-Windows-x64.zip` 后双击 `datasim-gpui.exe` 即可（便携版，不写注册表、不装服务）；首次运行在同级创建 `data\` 与 `logs\`。包内已含随包铜锁 8.5.0（`tools\tongsuo\`，与 exe 保持相对位置即被优先选用，用于国密 SM2 与后量子 ML-DSA / SLH-DSA 证书生成；也可在证书页手动指定其他 OpenSSL 3.x / Tongsuo 引擎）。
+- **Windows**：解压 `DataSim-3.10.0-Windows-x64.zip` 后双击 `datasim-gpui.exe` 即可（便携版，不写注册表、不装服务）；首次运行在同级创建 `data\` 与 `logs\`。包内已含随包铜锁 8.5.0（`tools\tongsuo\`，与 exe 保持相对位置即被优先选用，用于国密 SM2 与后量子 ML-DSA / SLH-DSA 证书生成；也可在证书页手动指定其他 OpenSSL 3.x / Tongsuo 引擎）。
 - **Linux**：解压后 `sudo bash install.sh`（安装 `datasim`、创建 `datasim` 用户与 systemd 单元），或 `./datasim --home /tmp/ds daemon --detach` 临时运行。
 - **校验**：两个完整包内各带一份 `MD5SUMS.txt`；下载后可用 `md5sum -c MD5SUMS.txt`（Linux / Git Bash）或 `certutil -hashfile <文件> MD5`（Windows cmd）与上表核对；仓库根 `MD5SUMS.txt` 同样列出上述附件与校验值。
 
@@ -114,7 +114,7 @@ DataSim 在本机处理与发送数据：配置、证书库、密钥与日志全
 
 | 文档 | 内容概览 |
 | --- | --- |
-| [变更说明 v3.9.1](shared/变更说明-v3.9.1.html) | 本次更新的业务化说明：安全防护、稳定性、体验、Linux 无界面版、交付校验 |
+| [变更说明 v3.10.0](shared/变更说明-v3.10.0.html) | 本次更新的业务化说明：探测两档与淘汰算法告警、安全加固、CI 一致性、依赖瘦身、Linux 无界面版、交付校验 |
 | [Linux 图文说明书](linux/docs/使用说明-linux.html) · [使用与部署手册](linux/docs/README-linux.md) | 安装、守护进程与 HTTPS / mTLS / TLCP、CLI、MCP 接入、持续监控、REST 接口、故障排查 |
 | [Linux 无界面版设计](linux/docs/datasim-linux-headless-design-2026-12-26.md) | 架构取舍与决策记录（v4 定稿） |
 | [Windows 功能规格](windows/spec/01-功能规格.md) · [界面规格](windows/spec/02-界面规格.md) | 逐页功能、输入约束与界面规范 |
